@@ -132,10 +132,13 @@ backend/gee-service/app/plugins/
 │   └── test_plugin.py
 ├── chirps_rain_season/
 ├── landcover_dynamic_world/
-└── ndvi_anomaly_s2/       reuses ndvi_s2_median's composite
+├── ndvi_anomaly_s2/       reuses ndvi_s2_median's composite
+└── land_profile/          windowless: soil and terrain
 ```
 
 The manifest describes the plugin; migrations publish the same values to `methodologies`, `methodology_parameters` and `methodology_measurements` (which measurements it produces, in display order), and the worker refuses to start if the two differ. The Go API validates requests against `methodology_parameters`, and the frontend builds its snapshot form and the Methodologies page from what `GET /methodologies` returns. Go and Python still only meet in Postgres. A plugin that uses an existing output type (value, time series, map, events) needs no Go or frontend change.
+
+A **windowless** methodology (`methodologies.windowless`, e.g. `land-profile`) describes the land rather than a period. It takes no date range: the API records its snapshot as read on the day it was requested (`date_start` = `date_end` = that day), the plugin ignores the dates, and each dataset it read is sealed as a source with its Earth Engine version. It can't be part of a time series or combined run.
 
 Plugins live in this repo and are reviewed like other code. They are not installed at runtime, because sealed records are only trustworthy if the code behind them is known.
 
@@ -166,5 +169,5 @@ used: a change is a new version.
 <sub>Source: [architecture-3.mmd](diagrams/architecture-3.mmd)</sub>
 
 Candidate methodologies from the agricultural
-assessment idea (`chirps-rain-season`, `landcover-dynamic-world` and `ndvi-anomaly-s2` are built): `s2-phenology`, `water-history`, `drainage-baseline`,
+assessment idea (`chirps-rain-season`, `landcover-dynamic-world`, `ndvi-anomaly-s2` and `land-profile` are built): `s2-phenology`, `water-history`, `drainage-baseline`,
 `eudr-forest-check`.

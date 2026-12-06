@@ -44,9 +44,13 @@ const MethodologyPanel = ({ snapshot, methodology }: { snapshot: Snapshot; metho
           </Row>
         ))}
         {view && <Row label="Formula">{view.formula}</Row>}
-        <Row label="Window">
-          {snapshot.date_start} → {snapshot.date_end} (UTC, inclusive)
-        </Row>
+        {view?.windowless ? (
+          <Row label="Read on">{snapshot.date_end} (UTC); the datasets don’t depend on dates</Row>
+        ) : (
+          <Row label="Window">
+            {snapshot.date_start} → {snapshot.date_end} (UTC, inclusive)
+          </Row>
+        )}
         {Object.entries(snapshot.parameters ?? {})
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([name, value]) => (

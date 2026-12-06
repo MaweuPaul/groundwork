@@ -46,7 +46,7 @@ def git_commit(cwd: Path = SERVICE_DIR) -> str | None:
 
 
 def resolve_code_version(env: dict[str, str], git: Callable[[], str | None] = git_commit) -> str:
-    """CODE_VERSION, else the commit Render deployed, else the local checkout. The worker
+    """CODE_VERSION, else the commit Render deployzd, else the local checkout. The worker
     won't start without one: a record that can't say what computed it is weaker evidence."""
     for name in ("CODE_VERSION", "RENDER_GIT_COMMIT"):
         if value := env.get(name, "").strip():

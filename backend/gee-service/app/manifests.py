@@ -37,7 +37,7 @@ def published_measurements(conn: psycopg.Connection, slug: str, version: str) ->
         ORDER BY mm.position
         """,
         (slug, version),
-    ).fetchall()
+    ).fetchall() 
     return [slug for (slug,) in rows]
 
 

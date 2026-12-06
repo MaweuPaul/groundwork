@@ -344,6 +344,50 @@ func TestCreateSnapshotChecksTheMethodologysDataEnd(t *testing.T) {
 	}
 }
 
+var landProfile = &models.Methodology{ID: uuid.New(), Name: "Land profile", Slug: "land-profile", Version: "1.0.0",
+	DataStart: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), Windowless: true}
+
+var slopeParams = []models.MethodologyParameter{
+	{Name: "steep_slope_deg", Label: "Steep slope (degrees)", Type: "number", Min: 2, Max: 45, Default: 15},
+}
+
+func TestAWindowlessSnapshotIsRecordedAsReadToday(t *testing.T) {
+	snaps := &fakeSnapshotRepo{id: uuid.New()}
+	repo := &fakeMethodologyRepo{m: landProfile, params: slopeParams}
+	for _, dates := range [][2]string{{"", ""}, {"2019-01-01", "2030-12-31"}, {"not a date", "2025-01-01"}} {
+		in := validInput()
+		in.Methodology, in.Parameters = "land-profile", nil
+		in.DateStart, in.DateEnd = dates[0], dates[1]
+		if _, err := newTestSnapshotService(snaps, repo).CreateSnapshot(in); err != nil {
+			t.Fatalf("dates %v: unexpected error %v", dates, err)
+		}
+		today := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+		if !snaps.got.DateStart.Equal(today) || !snaps.got.DateEnd.Equal(today) {
+			t.Fatalf("dates %v: window = %v to %v, want both %v", dates, snaps.got.DateStart, snaps.got.DateEnd, today)
+		}
+		if snaps.got.Parameters["steep_slope_deg"] != 15 {
+			t.Fatalf("parameters = %v, want the default steep slope", snaps.got.Parameters)
+		}
+	}
+}
+
+func TestWindowlessMethodologiesCantBeSeriesOrCombinedRuns(t *testing.T) {
+	repo := &fakeMethodologyRepo{m: ndvi, others: map[*models.Methodology][]models.MethodologyParameter{landProfile: slopeParams}}
+	var invalid *ValidationError
+
+	series := CreateSeriesInput{CreateSnapshotInput: validInput(), WindowMonths: 1, IntervalMonths: 1}
+	series.Methodology, series.Parameters = "land-profile", nil
+	if _, err := newTestSnapshotService(&fakeSnapshotRepo{}, repo).CreateSeries(series); !errors.As(err, &invalid) || !strings.Contains(invalid.Message, "time series") {
+		t.Fatalf("series: err = %v, want a ValidationError about time series", err)
+	}
+
+	group := validGroup()
+	group.Members[1] = GroupMemberInput{Methodology: "land-profile", MethodologyVersion: "1.0.0"}
+	if _, err := newTestSnapshotService(&fakeSnapshotRepo{}, repo).CreateGroup(group); !errors.As(err, &invalid) || !strings.Contains(invalid.Message, "combined run") {
+		t.Fatalf("group: err = %v, want a ValidationError about combined runs", err)
+	}
+}
+
 var rainParams = []models.MethodologyParameter{
 	{Name: "rainy_day_mm", Label: "Rainy day threshold (mm)", Type: "number", Min: 0.1, Max: 20, Default: 1},
 }

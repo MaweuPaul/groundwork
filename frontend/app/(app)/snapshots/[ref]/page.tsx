@@ -15,6 +15,7 @@ import LocalTime from '@/components/shared/local-time';
 import StatusBadge from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { getMethodologies, getParcel, getSnapshot } from '@/lib/api';
+import { windowLabel } from '@/lib/methodologies';
 import { parcelPath, snapshotPath } from '@/lib/paths';
 import type { Snapshot } from '@/lib/types';
 
@@ -66,7 +67,7 @@ export default async function SnapshotPage({ params }: { params: Promise<{ ref: 
             )}
           </div>
           <h1 className="text-display font-semibold tracking-tight">
-            Snapshot {s.date_start} → {s.date_end}
+            Snapshot {windowLabel(s.methodology, s.date_start, s.date_end)}
           </h1>
           <div className="flex flex-wrap items-center gap-2 font-mono text-caption">
             <span className="rounded-sm bg-surface-container px-2 py-1">ID: {s.short_id.toUpperCase()}</span>
