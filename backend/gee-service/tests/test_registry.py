@@ -24,9 +24,13 @@ def test_land_profile_is_registered():
     assert plugin_for("land-profile").compute is not None
 
 
+def test_water_history_is_registered():
+    assert plugin_for("water-history-jrc").compute is not None
+
+
 def test_unknown_methodology_fails_permanently():
     with pytest.raises(JobError) as err:
-        plugin_for("water-history")
+        plugin_for("no-such-methodology")
     assert err.value.code == "UNSUPPORTED_METHODOLOGY"
     assert not err.value.retryable
 

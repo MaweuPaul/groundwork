@@ -376,7 +376,7 @@ const RunSnapshotDialog = ({
               <div className="flex gap-2 rounded-sm bg-surface-container px-3 py-2 text-caption text-muted-foreground">
                 <CalendarOff className="size-4 shrink-0" />
                 <p>
-                  {selected[0].name} describes the land, not a season, so it takes no dates. The snapshot is recorded
+                  {selected[0].name} reads a fixed dataset, not a season, so it takes no dates. The snapshot is recorded
                   as read today, {today}, with the version of each dataset it read.
                 </p>
                 <input type="hidden" name="date_start" value={today} />
@@ -511,7 +511,7 @@ const RunSnapshotDialog = ({
                       <span className="block text-caption text-muted-foreground">
                         {m.description}
                         {m.windowless
-                          ? ' No dates: describes the land as it is.'
+                          ? ' No dates to choose: the dataset is fixed.'
                           : ` Data from ${m.data_start.slice(0, 10)}${m.data_end ? ` to ${m.data_end.slice(0, 10)}` : ''}.`}
                       </span>
                     </span>

@@ -45,5 +45,6 @@ Built so far: plugin folders with auto-discovery, manifests checked against the 
 5. ✅ Third plugin, `landcover-dynamic-world`: the share of a parcel in crops, trees, grass and shrub, built-up, water and bare ground, from each pixel's most common Dynamic World class in the window. The first of the farm-lending datasets; soil, terrain and flooding follow.
    - ✅ `ndvi-anomaly-s2`: the window's NDVI against the same calendar window in up to five earlier years from 2019, measured exactly like NDVI. Only earlier years count, so a sealed result doesn't change later.
    - ✅ `land-profile`, the first windowless methodology: topsoil pH, organic carbon, nitrogen and clay and depth to bedrock from iSDAsoil, elevation and slope from Copernicus DEM. Takes no dates; recorded as read that day, with each dataset's version sealed.
+   - ✅ `water-history-jrc`, windowless: the share of the parcel ever under water, often under water, and under water for part or all of 2021, from JRC Global Surface Water (every Landsat view, 1984–2021). Next: recent floods in a window from Sentinel-1 radar.
 6. Prototype water history and rainfall-adjusted residuals on parcels with known ground truth. Built so far: combined runs (NDVI and rainfall for the same window, sealed as a group) and both on one parcel chart.
 7. Analyses and batch exports, then reports.
