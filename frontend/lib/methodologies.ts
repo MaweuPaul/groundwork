@@ -1,4 +1,4 @@
-import { CalendarDays, CloudRain, Database, History, type LucideIcon, Mountain, Satellite, Sprout, Trees } from 'lucide-react';
+import { CalendarDays, CloudRain, Database, History, type LucideIcon, Mountain, Satellite, Sprout, Trees, Waves } from 'lucide-react';
 
 // How each methodology's results are shown. Names, units and descriptions of measurements come
 // from the API; this only adds what the database doesn't say: which result headlines a row,
@@ -146,6 +146,39 @@ const views: Record<string, MethodologyView> = {
       note: 'iSDAsoil predictions are made from field samples taken 2001–2017, so they describe the area’s soil, not a test of this field. Each dataset is listed with the version Earth Engine reported when it was read.',
     },
   },
+  'water-history-jrc': {
+    title: 'Water history',
+    icon: Waves,
+    scale: '30 m pixels · Landsat 1984–2021',
+    windowHelp: 'Water history covers every Landsat view from 1984 to 2021, so there are no dates to choose.',
+    windowless: true,
+    order: [
+      'water_ever_pct',
+      'water_frequent_pct',
+      'water_seasonal_pct',
+      'water_permanent_pct',
+      'water_occurrence_mean_pct',
+    ],
+    summary: (m) =>
+      m.water_ever_pct === undefined
+        ? undefined
+        : `${m.water_ever_pct.toFixed(0)}% ever under water` +
+          (m.water_permanent_pct === undefined ? '' : ` · ${m.water_permanent_pct.toFixed(0)}% permanent`),
+    inputs: [
+      ['Dataset', 'JRC Global Surface Water v1.4, European Commission JRC and Google'],
+      ['Period', 'every Landsat view, March 1984 to December 2021'],
+      ['Seasonal and permanent', 'months with water in 2021, the last year mapped'],
+      ['Resolution', '30 m'],
+    ],
+    formula: 'share = pixels meeting the test ÷ the parcel’s pixels × 100',
+    sources: {
+      title: 'Datasets read',
+      icon: Database,
+      count: (n) => `${n} ${n === 1 ? 'dataset' : 'datasets'}`,
+      daily: false,
+      note: 'JRC Global Surface Water via Google Earth Engine, listed with the version Earth Engine reported when it was read. Floods shorter than the gap between Landsat passes, or hidden by cloud, can be missed; recent years aren’t included.',
+    },
+  },
   'landcover-dynamic-world': {
     title: 'Land cover',
     icon: Trees,
@@ -229,6 +262,7 @@ const parameterText: Record<string, (v: number) => string> = {
   min_clear_pct: (v) => `coverage ≥${v}%`,
   rainy_day_mm: (v) => `rainy day ≥${v} mm`,
   steep_slope_deg: (v) => `steep >${v}°`,
+  frequent_water_pct: (v) => `often wet ≥${v}% of views`,
   min_valid_pct: (v) => `classified ≥${v}%`,
 };
 

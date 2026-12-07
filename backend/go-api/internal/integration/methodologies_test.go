@@ -102,7 +102,7 @@ func TestMethodologiesCarryTheLatestDayOfData(t *testing.T) {
 	}
 }
 
-func TestOnlyTheLandProfileIsWindowless(t *testing.T) {
+func TestOnlyFixedDatasetsAreWindowless(t *testing.T) {
 	tx := begin(t)
 	methodologies, err := repository.NewMethodologyRepository(tx).List(newUser(t, tx, "auditor"))
 	if err != nil {
@@ -112,7 +112,7 @@ func TestOnlyTheLandProfileIsWindowless(t *testing.T) {
 		t.Fatal("no methodologies")
 	}
 	for _, m := range methodologies {
-		if m.Windowless != (m.Slug == "land-profile") {
+		if m.Windowless != (m.Slug == "land-profile" || m.Slug == "water-history-jrc") {
 			t.Errorf("%s windowless = %v", m.Slug, m.Windowless)
 		}
 	}
