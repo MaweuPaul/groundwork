@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"groundwork/internal/httpx"
 	"groundwork/internal/logging"
@@ -66,6 +67,11 @@ func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 		}
 		if user == nil {
 			httpx.WriteError(w, http.StatusUnauthorized, "unauthorized") // deleted since token was issued
+			return
+		}
+		// An expired demo sandbox is shut out at once, before the purge gets to it.
+		if user.DemoExpiresAt != nil && !time.Now().Before(*user.DemoExpiresAt) {
+			httpx.WriteError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
 

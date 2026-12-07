@@ -22,8 +22,8 @@ export function DemoButton() {
         <ArrowIcon size={18} />
       </button>
       <p className="text-center text-caption text-muted-foreground">
-        No account needed. The demo account is shared, so anything you add there can be seen by
-        everyone who tries it.
+        No account needed. You get your own private copy, deleted after an hour with everything
+        you add.
       </p>
     </form>
   );

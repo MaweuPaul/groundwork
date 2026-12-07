@@ -127,6 +127,8 @@ func writeAuthError(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.WriteError(w, http.StatusUnauthorized, err.Error())
 	case errors.Is(err, service.ErrDemoUnavailable):
 		httpx.WriteError(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, service.ErrDemoBusy):
+		httpx.WriteError(w, http.StatusServiceUnavailable, err.Error())
 	default:
 		logging.From(r.Context()).Error("auth", "error", err)
 		httpx.WriteError(w, http.StatusInternalServerError, "something went wrong")

@@ -1,8 +1,11 @@
 package service
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"groundwork/internal/models"
@@ -18,6 +21,7 @@ var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrInvalidRole        = errors.New("role must be auditor or asset_holder")
 	ErrDemoUnavailable    = errors.New("the demo is not available")
+	ErrDemoBusy           = errors.New("the demo is busy right now; try again in a few minutes")
 	ErrWeakPassword       = errors.New("password must be at least 10 characters, with an uppercase letter and a number")
 	ErrPasswordTooLong    = errors.New("password must be at most 72 bytes")
 )
@@ -53,14 +57,24 @@ type AuthService interface {
 	Demo() (*models.User, *TokenPair, error)
 }
 
-type authService struct {
-	users     repository.UserRepository
-	tokens    TokenService
-	demoEmail string
+// DemoSettings configure "Try the demo": each visitor gets a sandbox account seeded from the
+// template account's parcels, deleted after TTL. No TemplateEmail turns the demo off.
+type DemoSettings struct {
+	Repo          repository.DemoRepository
+	TemplateEmail string
+	TTL           time.Duration
+	MaxActive     int
 }
 
-func NewAuthService(users repository.UserRepository, tokens TokenService, demoEmail string) AuthService {
-	return &authService{users: users, tokens: tokens, demoEmail: normalizeEmail(demoEmail)}
+type authService struct {
+	users  repository.UserRepository
+	tokens TokenService
+	demo   DemoSettings
+}
+
+func NewAuthService(users repository.UserRepository, tokens TokenService, demo DemoSettings) AuthService {
+	demo.TemplateEmail = normalizeEmail(demo.TemplateEmail)
+	return &authService{users: users, tokens: tokens, demo: demo}
 }
 
 // Register creates a new user and logs them in straight away.
@@ -101,15 +115,35 @@ func (s *authService) Login(email, password string) (*models.User, *TokenPair, e
 	return user, pair, nil
 }
 
-// Demo signs in as the shared demo account without a password, so visitors can try the
-// product without registering. Off unless DEMO_EMAIL names an existing account.
+// Demo creates a private sandbox for one visitor and signs them into it, so they can try the
+// product without registering and without seeing or spending anyone else's demo. Nobody knows
+// the sandbox's password; it's reachable only through the tokens returned here.
 func (s *authService) Demo() (*models.User, *TokenPair, error) {
-	user, err := s.demoUser()
+	if s.demo.TemplateEmail == "" || s.demo.Repo == nil {
+		return nil, nil, ErrDemoUnavailable
+	}
+	unusable := make([]byte, 32)
+	if _, err := rand.Read(unusable); err != nil {
+		return nil, nil, err
+	}
+	hash, err := hashPassword(hex.EncodeToString(unusable))
 	if err != nil {
 		return nil, nil, err
 	}
-	if user == nil {
+
+	user, err := s.demo.Repo.CreateSandbox(repository.NewSandbox{
+		TemplateEmail: s.demo.TemplateEmail,
+		TTL:           s.demo.TTL,
+		MaxActive:     s.demo.MaxActive,
+		PasswordHash:  hash,
+	})
+	switch {
+	case errors.Is(err, repository.ErrDemoTemplateMissing):
 		return nil, nil, ErrDemoUnavailable
+	case errors.Is(err, repository.ErrDemoFull):
+		return nil, nil, ErrDemoBusy
+	case err != nil:
+		return nil, nil, err
 	}
 
 	pair, err := s.tokens.Issue(user.ID)
@@ -120,15 +154,10 @@ func (s *authService) Demo() (*models.User, *TokenPair, error) {
 }
 
 func (s *authService) DemoAvailable() (bool, error) {
-	user, err := s.demoUser()
-	return user != nil, err
-}
-
-func (s *authService) demoUser() (*models.User, error) {
-	if s.demoEmail == "" {
-		return nil, nil
+	if s.demo.Repo == nil {
+		return false, nil
 	}
-	return s.users.GetByEmail(s.demoEmail)
+	return s.demo.Repo.TemplateExists(s.demo.TemplateEmail)
 }
 
 func (s *authService) Refresh(rawRefreshToken string) (*TokenPair, error) {

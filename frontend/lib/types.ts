@@ -7,6 +7,8 @@ export type User = {
   last_name: string;
   username: string;
   role: Role;
+  // Only on a demo sandbox: when it's deleted.
+  demo_expires_at?: string;
   created_at: string;
   updated_at: string;
 };

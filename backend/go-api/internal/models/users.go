@@ -25,6 +25,8 @@ type User struct {
 	LastName  string    `gorm:"type:text;not null" json:"last_name"`
 	Username  string    `gorm:"type:text;not null;unique" json:"username"`
 	Role      UserRole  `gorm:"type:user_role;not null" json:"role"`
-	CreatedAt time.Time `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
-	UpdatedAt time.Time `gorm:"type:timestamptz;not null;default:now()" json:"updated_at"`
+	// Set only on a demo sandbox: when it and everything in it is deleted.
+	DemoExpiresAt *time.Time `gorm:"type:timestamptz;->" json:"demo_expires_at,omitempty"`
+	CreatedAt     time.Time  `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
+	UpdatedAt     time.Time  `gorm:"type:timestamptz;not null;default:now()" json:"updated_at"`
 }

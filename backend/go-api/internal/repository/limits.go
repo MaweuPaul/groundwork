@@ -15,6 +15,8 @@ import (
 type Limits struct {
 	// Snapshots, each series window counted, created in any 24 hours.
 	PerDay int
+	// The same for a demo sandbox, which lives an hour.
+	DemoPerDay int
 	// The largest parcel a snapshot may cover; Earth Engine's cost grows with the area.
 	MaxAreaHa float64
 }
@@ -55,32 +57,40 @@ func checkParcel(tx *gorm.DB, parcelID, ownerID uuid.UUID, l Limits) error {
 
 // checkQuota refuses a request that would take the owner past the daily cap.
 func checkQuota(tx *gorm.DB, ownerID uuid.UUID, l Limits, needed int) error {
-	if l.PerDay <= 0 {
-		return nil
-	}
 	var used struct {
 		N        int
 		FreesInS *float64
+		Demo     bool
 	}
 	if err := tx.Raw(`
-		SELECT count(*) AS n,
-		       extract(epoch FROM min(s.created_at) + interval '24 hours' - now()) AS frees_in_s
+		SELECT count(s.id) AS n,
+		       extract(epoch FROM min(s.created_at) + interval '24 hours' - now()) AS frees_in_s,
+		       (SELECT demo_expires_at IS NOT NULL FROM users WHERE id = ?) AS demo
 		FROM snapshots s
 		JOIN parcels p ON p.id = s.parcel_id
 		WHERE p.owner_id = ? AND s.created_at > now() - interval '24 hours'`,
-		ownerID,
+		ownerID, ownerID,
 	).Scan(&used).Error; err != nil {
 		return err
 	}
-	if used.N+needed <= l.PerDay {
+	perDay := l.PerDay
+	if used.Demo {
+		perDay = l.DemoPerDay
+	}
+	if perDay <= 0 || used.N+needed <= perDay {
 		return nil
 	}
 
-	left := max(l.PerDay-used.N, 0)
+	left := max(perDay-used.N, 0)
+	if used.Demo {
+		return &LimitError{Quota: true, Message: fmt.Sprintf(
+			"This demo allows %d snapshots and %d are left. Create an account to run more.", perDay, left,
+		)}
+	}
 	if needed > 1 && left > 0 {
 		return &LimitError{Quota: true, Message: fmt.Sprintf(
 			"This series needs %d snapshots, but only %d of your %d for the last 24 hours are left.",
-			needed, left, l.PerDay,
+			needed, left, perDay,
 		)}
 	}
 	wait := "later"
@@ -88,7 +98,7 @@ func checkQuota(tx *gorm.DB, ownerID uuid.UUID, l Limits, needed int) error {
 		wait = "in " + duration(time.Duration(*used.FreesInS)*time.Second)
 	}
 	return &LimitError{Quota: true, Message: fmt.Sprintf(
-		"You've used all %d snapshots for the last 24 hours. The next one frees up %s.", l.PerDay, wait,
+		"You've used all %d snapshots for the last 24 hours. The next one frees up %s.", perDay, wait,
 	)}
 }
 
