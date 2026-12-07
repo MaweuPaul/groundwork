@@ -92,6 +92,13 @@ const EXTRAS: Record<string, Extra> = {
     presets: [1, 2, 5],
     help: HELP.rainyDay,
   },
+  water_vv_db: {
+    label: 'Water threshold',
+    unit: 'dB',
+    presets: [-20, -18, -16],
+    help: 'Radar backscatter below this counts as open water. Lower is stricter: fewer false alarms on smooth bare ground, but shallow or wind-ruffled water can be missed.',
+    note: 'Calm open water is usually below −18 dB; most land is above −15 dB.',
+  },
 };
 
 const EXTRA_ORDER = Object.keys(EXTRAS);

@@ -28,6 +28,10 @@ def test_water_history_is_registered():
     assert plugin_for("water-history-jrc").compute is not None
 
 
+def test_flood_is_registered():
+    assert plugin_for("flood-s1").compute is not None
+
+
 def test_unknown_methodology_fails_permanently():
     with pytest.raises(JobError) as err:
         plugin_for("no-such-methodology")
