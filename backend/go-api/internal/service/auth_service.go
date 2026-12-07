@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"groundwork/internal/models"
 	"groundwork/internal/repository"
@@ -17,7 +18,31 @@ var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrInvalidRole        = errors.New("role must be auditor or asset_holder")
 	ErrDemoUnavailable    = errors.New("the demo is not available")
+	ErrWeakPassword       = errors.New("password must be at least 10 characters, with an uppercase letter and a number")
+	ErrPasswordTooLong    = errors.New("password must be at most 72 bytes")
 )
+
+const minPasswordLength = 10
+
+// bcrypt only reads the first 72 bytes, and refuses longer input.
+const maxPasswordBytes = 72
+
+// checkPassword enforces the same rule as the register form, since the API can be called
+// without it.
+func checkPassword(password string) error {
+	if len(password) > maxPasswordBytes {
+		return ErrPasswordTooLong
+	}
+	var upper, digit bool
+	for _, r := range password {
+		upper = upper || (r >= 'A' && r <= 'Z')
+		digit = digit || (r >= '0' && r <= '9')
+	}
+	if utf8.RuneCountInString(password) < minPasswordLength || !upper || !digit {
+		return ErrWeakPassword
+	}
+	return nil
+}
 
 type AuthService interface {
 	Register(email, password, firstName, lastName, username string, role models.UserRole) (*models.User, *TokenPair, error)
@@ -124,6 +149,10 @@ func (s *authService) createUser(email, password, firstName, lastName, username 
 
 	if !role.Valid() {
 		return nil, ErrInvalidRole
+	}
+
+	if err := checkPassword(password); err != nil {
+		return nil, err
 	}
 
 	// check if user exists

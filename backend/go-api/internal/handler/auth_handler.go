@@ -115,7 +115,9 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 func writeAuthError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, service.ErrMissingFields),
-		errors.Is(err, service.ErrInvalidRole):
+		errors.Is(err, service.ErrInvalidRole),
+		errors.Is(err, service.ErrWeakPassword),
+		errors.Is(err, service.ErrPasswordTooLong):
 		httpx.WriteError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, service.ErrEmailTaken),
 		errors.Is(err, service.ErrUsernameTaken):
