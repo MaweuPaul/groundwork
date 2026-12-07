@@ -1,6 +1,6 @@
 # Groundwork
 
-Groundwork is an independent verification layer for land claims. It replaces trust in paperwork with trust in reproducible satellite data: it tracks parcel boundaries, measures vegetation (NDVI, from Sentinel-2) and seasonal rainfall (CHIRPS) through Google Earth Engine with versioned methodologies, and seals every result into a tamper-evident hash chain per parcel that can be rechecked at any time.
+Groundwork is an independent verification layer for land claims. It replaces trust in paperwork with trust in reproducible satellite data: it tracks parcel boundaries, measures vegetation (NDVI, from Sentinel-2) and seasonal rainfall (CHIRPS) through Google Earth Engine with versioned methodologies, and seals every result into a tamper-evident hash chain per parcel that can be rechecked at any time: on the server, or offline from a downloaded audit export with a standalone script.
 
 ## How it fits together
 
@@ -14,6 +14,7 @@ Frontend ──▶ Go API ──▶ PostgreSQL ◀── Python worker ──▶
 | Go API | `backend/go-api/` | Accounts, parcels, snapshot requests, results; owns the schema (migrations) |
 | Python worker | `backend/gee-service/` | All satellite calculations, as plugins |
 | PostgreSQL + PostGIS | | The only link between the two services: a job queue, and the triggers that seal records |
+| Audit checker | `tools/verify_export.py` | Rechecks a parcel's audit export offline; plain Python, no dependencies |
 
 The API and the worker never call each other, so either can be down without stopping the other.
 
@@ -52,7 +53,7 @@ The Go integration tests also need a `groundwork_test` database and `TEST_DATABA
 
 | Doc | Covers |
 |---|---|
-| [docs/verification.md](docs/verification.md) | For auditors: what a sealed record is, how to check it, what a check proves |
+| [docs/verification.md](docs/verification.md) | For auditors: what a sealed record is, how to check it (on the server or offline), what a check proves |
 | [docs/codebase-guide.md](docs/codebase-guide.md) | A tour of the code: one request end to end, where changes go, the rules |
 | [docs/development.md](docs/development.md) | Full setup, every setting, tests, project structure |
 | [docs/api.md](docs/api.md) | Endpoints, limits and errors |

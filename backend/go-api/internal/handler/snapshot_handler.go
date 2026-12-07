@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"groundwork/internal/httpx"
@@ -242,6 +244,29 @@ func (h *SnapshotHandler) VerifyParcel(w http.ResponseWriter, r *http.Request) {
 	}
 	check, err := h.service.VerifyParcel(parcelID, middleware.UserFrom(r.Context()).ID)
 	writeParcelRead(w, r, check, err, "verify parcel")
+}
+
+// ExportParcel downloads everything needed to recheck the parcel's sealed records without this
+// server. Indented, because an auditor reads it as well as running the check script on it.
+func (h *SnapshotHandler) ExportParcel(w http.ResponseWriter, r *http.Request) {
+	parcelID, ok := resolveRef(w, r, h.refs.ParcelID, "parcel not found")
+	if !ok {
+		return
+	}
+	export, err := h.service.ExportParcel(parcelID, middleware.UserFrom(r.Context()).ID)
+	if err != nil {
+		writeParcelRead(w, r, nil, err, "export parcel")
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Disposition",
+		fmt.Sprintf(`attachment; filename="groundwork-%s-audit.json"`, export.Parcel.ShortID))
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	enc.Encode(export)
 }
 
 // writeCreateError answers a failed create and reports whether it did; nil writes nothing.

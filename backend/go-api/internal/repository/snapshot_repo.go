@@ -96,6 +96,7 @@ type SnapshotRepository interface {
 	ListGroupsByParcelForOwner(parcelID, ownerID uuid.UUID) ([]GroupSummary, error)
 	ListSeriesByParcelForOwner(parcelID, ownerID uuid.UUID) ([]SeriesSummary, error)
 	VerifyParcelForOwner(parcelID, ownerID uuid.UUID) (*ChainCheck, error)
+	ExportParcelForOwner(parcelID, ownerID uuid.UUID) (*AuditExport, error)
 }
 
 type snapshotRepository struct {

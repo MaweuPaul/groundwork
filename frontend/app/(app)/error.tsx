@@ -11,10 +11,10 @@ import { Button } from '@/components/ui/button';
 // The sidebar and header stay, so the user can navigate away.
 export default function AppError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -28,7 +28,7 @@ export default function AppError({
       message="This is usually temporary, for example the server being briefly unreachable. Your data is safe; try again in a moment."
       detail={error.digest ? `Reference: ${error.digest}` : undefined}
     >
-      <Button size="lg" onClick={() => unstable_retry()}>
+      <Button size="lg" onClick={() => retry()}>
         <RotateCw />
         Try again
       </Button>

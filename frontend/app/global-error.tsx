@@ -11,10 +11,10 @@ import { Button } from '@/components/ui/button';
 // so it brings its own <html>, <body> and styles.
 export default function GlobalError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   return (
     <html lang="en">
@@ -27,7 +27,7 @@ export default function GlobalError({
           message="Try again in a moment. If it keeps happening, the reference below helps trace it."
           detail={error.digest ? `Reference: ${error.digest}` : undefined}
         >
-          <Button size="lg" onClick={() => unstable_retry()}>
+          <Button size="lg" onClick={() => retry()}>
             Try again
           </Button>
         </ErrorState>
