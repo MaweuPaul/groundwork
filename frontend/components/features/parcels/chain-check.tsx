@@ -1,6 +1,6 @@
 'use client';
 
-import { RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Download, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 
@@ -90,13 +90,22 @@ const ChainCheck = ({ parcelId }: { parcelId: string }) => {
           </h2>
           <p className="max-w-prose text-label text-muted-foreground">
             Recomputes every sealed record and combined run of this parcel from what is stored now. A record changed
-            or removed after it was sealed shows up here.
+            or removed after it was sealed shows up here. Download the audit export to recheck every record on your
+            own computer, without Groundwork.
           </p>
         </div>
-        <Button variant="outline" size="lg" onClick={run} disabled={pending}>
-          <RefreshCw className={pending ? 'animate-spin' : undefined} />
-          {pending ? 'Checking…' : 'Recheck chain'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="lg" onClick={run} disabled={pending}>
+            <RefreshCw className={pending ? 'animate-spin' : undefined} />
+            {pending ? 'Checking…' : 'Recheck chain'}
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <a href={`/api/parcels/${encodeURIComponent(parcelId)}/export`} download>
+              <Download />
+              Download audit export
+            </a>
+          </Button>
+        </div>
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-2">

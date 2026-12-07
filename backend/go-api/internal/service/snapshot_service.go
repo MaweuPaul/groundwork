@@ -48,6 +48,7 @@ type SnapshotService interface {
 	CreateGroup(in CreateGroupInput) (repository.GroupRef, error)
 	ListParcelGroups(parcelID, ownerID uuid.UUID) ([]repository.GroupSummary, error)
 	VerifyParcel(parcelID, ownerID uuid.UUID) (*repository.ChainCheck, error)
+	ExportParcel(parcelID, ownerID uuid.UUID) (*repository.AuditExport, error)
 }
 
 type snapshotService struct {
@@ -64,6 +65,11 @@ func NewSnapshotService(snapshots repository.SnapshotRepository, methodologies r
 // VerifyParcel returns repository.ErrParcelNotFound for someone else's parcel.
 func (s *snapshotService) VerifyParcel(parcelID, ownerID uuid.UUID) (*repository.ChainCheck, error) {
 	return s.snapshots.VerifyParcelForOwner(parcelID, ownerID)
+}
+
+// ExportParcel returns repository.ErrParcelNotFound for someone else's parcel.
+func (s *snapshotService) ExportParcel(parcelID, ownerID uuid.UUID) (*repository.AuditExport, error) {
+	return s.snapshots.ExportParcelForOwner(parcelID, ownerID)
 }
 
 // GetArtifact returns one of the snapshot's artifacts, or nil when there is none or it isn't the owner's.

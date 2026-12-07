@@ -64,6 +64,10 @@ func (f *fakeSnapshotRepo) VerifyParcelForOwner(parcelID, ownerID uuid.UUID) (*r
 	return nil, nil
 }
 
+func (f *fakeSnapshotRepo) ExportParcelForOwner(parcelID, ownerID uuid.UUID) (*repository.AuditExport, error) {
+	return nil, nil
+}
+
 type fakeMethodologyRepo struct {
 	m      *models.Methodology
 	params []models.MethodologyParameter

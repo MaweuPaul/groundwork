@@ -67,7 +67,39 @@ Each record's own page shows its number, fingerprint and the previous fingerprin
 
 If anything at or before that point was rewritten, the fingerprint won't match. You don't need to trust Groundwork for this; you only need the fingerprint you kept.
 
-**Planned:** an audit export containing every record of a parcel, with a small standalone script that recomputes every fingerprint on your own computer, without the Groundwork server.
+## Checking without Groundwork: the audit export
+
+The chain check above runs on Groundwork's server. The audit export lets you run the same checks on your own computer instead.
+
+**1. Download the export.** On the parcel's page, in the **Chain check** card, click **Download audit export**. You get one file, `groundwork-<parcel>-audit.json`, containing:
+- every sealed record's exact text;
+- the boundary each record was measured on;
+- the specification of every methodology used;
+- the chain head.
+
+It is read in one consistent moment, so a record sealed during the download can't appear without the head moving with it.
+
+**2. Run the checker.** Get [tools/verify_export.py](../tools/verify_export.py) from the Groundwork repository. It needs only Python 3.8 or later, with nothing to install. Read it first if you like; it is short.
+
+```
+python verify_export.py groundwork-<parcel>-audit.json
+```
+
+For every record it recomputes the fingerprint from the record's text, and checks the boundary and methodology specification against the fingerprints sealed in that text. It then follows the chain from #1 to the head. It prints one line per record and ends with `RESULT: intact` or the problems it found, with exit code 0 if everything passed and 1 if not.
+
+**3. Compare with a fingerprint you kept.** This is the step that doesn't depend on trusting Groundwork:
+
+```
+python verify_export.py groundwork-<parcel>-audit.json --kept <fingerprint>
+```
+
+The script confirms that the fingerprint is still in the chain and says at which record. If anything at or before that point had been rewritten, even consistently, the fingerprint wouldn't be found.
+
+**What the export doesn't contain:**
+- **Files produced with a record**, such as the NDVI map image. Their fingerprints are sealed in the record, but the files themselves aren't in the export.
+- **Links of records sealed before per-parcel chains.** These link into other parcels' records, so the script checks their contents but not their links.
+
+The script reports both cases when they apply.
 
 ## For engineers: recomputing a record
 
@@ -77,4 +109,5 @@ If anything at or before that point was rewritten, the fingerprint won't match. 
 - **Checks:**
   - `verify_parcel_chain(parcel_id)` checks one parcel's chain, and `verify_snapshot_group(group_id)` checks one group. `GET /parcels/{id}/verify` runs both, read-only.
   - `verify_snapshot_chain()` checks every parcel at once, for operators.
+  - `GET /parcels/{id}/export` returns the audit export (format `groundwork-audit-export-v1`). [tools/verify_export.py](../tools/verify_export.py) repeats `verify_parcel_chain` on it, except for group seals, plus the boundary and manifest checks.
 - **Records sealed before per-parcel chains** (migration 015) were linked in one global chain across all parcels. The parcel check still recomputes their contents, but their links are checked by `verify_snapshot_chain()`.

@@ -10,7 +10,7 @@
 | **3. Frontend** | ✅ Overview, parcels, register parcel, parcel detail, snapshot audit view, NDVI map, time series, methodologies |
 | **4. Analysis plugins** | ✅ Plugin folders, manifests, generic parameters, record formats v4 (manifest hash, worker code version) and v5 (sealed artifacts), a second plugin (CHIRPS rainfall), combined runs |
 | **5. Change analysis** | Per-pixel difference maps, area-based measurements, same-season comparisons |
-| **6. Independent verification** | In progress: ✅ chain check (`GET /parcels/{id}/verify` and the "Recheck chain" button). Next: an audit export with a standalone script that rechecks every hash without the Groundwork server, a GeoJSON boundary export, read-only sharing with an auditor, then claims and verdicts |
+| **6. Independent verification** | In progress: ✅ chain check (`GET /parcels/{id}/verify` and the "Recheck chain" button), ✅ audit export with a standalone script that rechecks every hash without the Groundwork server (`GET /parcels/{id}/export`, `tools/verify_export.py`). Next: a GeoJSON boundary export, read-only sharing with an auditor, then claims and verdicts |
 | **7. Breadth** | Scheduled monitoring, PDF audit export, passkeys/SSO |
 
 ## Open decisions
