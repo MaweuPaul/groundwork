@@ -1,4 +1,4 @@
-import { CalendarDays, CloudRain, Database, History, type LucideIcon, Mountain, Satellite, Sprout, Trees, Waves } from 'lucide-react';
+import { CalendarDays, CloudRain, Database, History, type LucideIcon, Mountain, Satellite, Sprout, Trees, Umbrella, Waves } from 'lucide-react';
 
 // How each methodology's results are shown. Names, units and descriptions of measurements come
 // from the API; this only adds what the database doesn't say: which result headlines a row,
@@ -179,6 +179,43 @@ const views: Record<string, MethodologyView> = {
       note: 'JRC Global Surface Water via Google Earth Engine, listed with the version Earth Engine reported when it was read. Floods shorter than the gap between Landsat passes, or hidden by cloud, can be missed; recent years aren’t included.',
     },
   },
+  'flood-s1': {
+    title: 'Flooding',
+    icon: Umbrella,
+    scale: '20 m pixels · every radar pass',
+    windowHelp:
+      'The dates to check for flooding. Radar sees through cloud, so every Sentinel-1 pass counts, every 6 to 12 days. The same dates in up to five earlier years (from 2017) give the usual level; windows start in 2020 so at least three exist.',
+    order: [
+      'flood_peak_pct',
+      'flood_peak_anomaly_pct',
+      'flood_baseline_peak_pct',
+      'flood_mean_pct',
+      'flood_passes',
+      'flood_assessed_pct',
+    ],
+    summary: (m) =>
+      m.flood_peak_pct === undefined
+        ? undefined
+        : `${m.flood_peak_pct.toFixed(1)}% flooded at peak` +
+          (m.flood_peak_anomaly_pct === undefined
+            ? ''
+            : ` · ${m.flood_peak_anomaly_pct >= 0 ? '+' : '−'}${Math.abs(m.flood_peak_anomaly_pct).toFixed(1)} pp vs usual`),
+    inputs: [
+      ['Sensor', 'Sentinel-1 C-band radar, VV polarisation, GRD'],
+      ['Water test', 'backscatter below the water threshold after a 30 m median'],
+      ['Left out', 'permanent water (JRC Global Surface Water) and slopes over 5° (Copernicus DEM)'],
+      ['Baseline', 'same calendar window, up to 5 earlier years from 2017, at least 3 counted'],
+      ['Resolution', '20 m'],
+    ],
+    formula: 'peak against usual = window’s peak flooded share − mean peak of the counted earlier years',
+    sources: {
+      title: 'Radar passes and masks',
+      icon: Satellite,
+      count: (n) => `${n} ${n === 1 ? 'source' : 'sources'} across the window, baseline years and masks`,
+      daily: false,
+      note: 'Copernicus Sentinel-1 GRD scenes via Google Earth Engine, for the window and each baseline year, plus the JRC water layer and Copernicus DEM tiles that decided which ground was judged. Water under tall crops or trees, and floods between passes, can be missed; smooth bare ground can read as water.',
+    },
+  },
   'landcover-dynamic-world': {
     title: 'Land cover',
     icon: Trees,
@@ -263,6 +300,7 @@ const parameterText: Record<string, (v: number) => string> = {
   rainy_day_mm: (v) => `rainy day ≥${v} mm`,
   steep_slope_deg: (v) => `steep >${v}°`,
   frequent_water_pct: (v) => `often wet ≥${v}% of views`,
+  water_vv_db: (v) => `water <${v} dB`,
   min_valid_pct: (v) => `classified ≥${v}%`,
 };
 

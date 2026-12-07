@@ -134,7 +134,8 @@ backend/gee-service/app/plugins/
 ├── landcover_dynamic_world/
 ├── ndvi_anomaly_s2/       reuses ndvi_s2_median's composite
 ├── land_profile/          windowless: soil and terrain
-└── water_history_jrc/     windowless: surface water 1984-2021
+├── water_history_jrc/     windowless: surface water 1984-2021
+└── flood_s1/              flooding per Sentinel-1 pass against earlier years
 ```
 
 The manifest describes the plugin; migrations publish the same values to `methodologies`, `methodology_parameters` and `methodology_measurements` (which measurements it produces, in display order), and the worker refuses to start if the two differ. The Go API validates requests against `methodology_parameters`, and the frontend builds its snapshot form and the Methodologies page from what `GET /methodologies` returns. Go and Python still only meet in Postgres. A plugin that uses an existing output type (value, time series, map, events) needs no Go or frontend change.
@@ -170,5 +171,5 @@ used: a change is a new version.
 <sub>Source: [architecture-3.mmd](diagrams/architecture-3.mmd)</sub>
 
 Candidate methodologies from the agricultural
-assessment idea (`chirps-rain-season`, `landcover-dynamic-world`, `ndvi-anomaly-s2`, `land-profile` and `water-history-jrc` are built): `s2-phenology`, a Sentinel-1 flood check, `drainage-baseline`,
+assessment idea (`chirps-rain-season`, `landcover-dynamic-world`, `ndvi-anomaly-s2`, `land-profile`, `water-history-jrc` and `flood-s1` are built): `s2-phenology`, `drainage-baseline`,
 `eudr-forest-check`.
