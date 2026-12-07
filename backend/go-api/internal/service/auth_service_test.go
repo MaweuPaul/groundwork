@@ -49,7 +49,7 @@ func TestRegisterEnforcesPasswordRule(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			users := &fakeUserRepo{}
-			svc := NewAuthService(users, fakeTokens{}, "")
+			svc := NewAuthService(users, fakeTokens{}, DemoSettings{})
 			_, _, err := svc.Register("a@b.test", tc.password, "A", "B", "ab", models.RoleAssetHolder)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)

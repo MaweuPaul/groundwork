@@ -25,8 +25,14 @@ type Config struct {
 	// Per user, to protect the Earth Engine quota; 0 turns a limit off.
 	SnapshotsPerDay   int
 	MaxSnapshotAreaHa float64
-	// The shared account behind "Try the demo"; empty turns the demo off.
+	// The template account whose parcels each "Try the demo" sandbox copies; empty turns the
+	// demo off.
 	DemoEmail string
+	// How long a sandbox lives before it and everything in it is deleted.
+	DemoTTL time.Duration
+	// Snapshots one sandbox may run, and sandboxes alive at once; 0 turns a limit off.
+	DemoSnapshots int
+	DemoMaxActive int
 }
 
 func Load() *Config {
@@ -50,6 +56,9 @@ func Load() *Config {
 		SnapshotsPerDay:   int(getNumber("SNAPSHOTS_PER_DAY", 30)),
 		MaxSnapshotAreaHa: getNumber("MAX_SNAPSHOT_AREA_HA", 50_000),
 		DemoEmail:         getEnv("DEMO_EMAIL", ""),
+		DemoTTL:           getDuration("DEMO_TTL", time.Hour),
+		DemoSnapshots:     int(getNumber("DEMO_SNAPSHOTS", 3)),
+		DemoMaxActive:     int(getNumber("DEMO_MAX_ACTIVE", 50)),
 	}
 
 	if cfg.DatabaseURL == "" {

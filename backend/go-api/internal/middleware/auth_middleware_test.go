@@ -89,10 +89,13 @@ func TestAuthenticate(t *testing.T) {
 
 	user := &models.User{ID: uuid.New(), Role: models.RoleAssetHolder}
 	deletedID := uuid.New()
-	users := &fakeUserRepo{users: map[uuid.UUID]*models.User{user.ID: user}}
+	past := time.Now().Add(-time.Second)
+	expiredSandbox := &models.User{ID: uuid.New(), Role: models.RoleAssetHolder, DemoExpiresAt: &past}
+	users := &fakeUserRepo{users: map[uuid.UUID]*models.User{user.ID: user, expiredSandbox.ID: expiredSandbox}}
 
 	validToken := issueAccess(t, tokens, user.ID)
 	deletedUserToken := issueAccess(t, tokens, deletedID)
+	expiredSandboxToken := issueAccess(t, tokens, expiredSandbox.ID)
 	expiredToken := issueAccess(t, newTokens(-time.Minute), user.ID)
 
 	otherSecret := service.NewTokenService(fakeRefreshRepo{}, []byte("a-completely-different-secret-of-32+-chars"), time.Hour, time.Hour)
@@ -119,6 +122,7 @@ func TestAuthenticate(t *testing.T) {
 		{"signed with another secret", "Bearer " + forgedToken},
 		{"alg none", "Bearer " + noneToken},
 		{"user deleted", "Bearer " + deletedUserToken},
+		{"demo sandbox expired", "Bearer " + expiredSandboxToken},
 	}
 
 	for _, tt := range tests {

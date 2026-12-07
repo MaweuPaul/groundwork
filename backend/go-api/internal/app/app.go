@@ -31,6 +31,8 @@ type AuthLimits struct {
 	LoginIP    *ratelimit.Limiter
 	LoginEmail *ratelimit.Limiter
 	Register   *ratelimit.Limiter
+	// Each demo creates a sandbox that can spend Earth Engine quota, so it's limited like sign-ups.
+	Demo *ratelimit.Limiter
 }
 
 // New wires repositories into services, and services into handlers.
@@ -39,7 +41,12 @@ func New(cfg *config.Config, db *gorm.DB) *App {
 	userRepo := repository.NewUserRepository(db)
 	tokenRepo := repository.NewRefreshTokenRepository(db)
 	tokenSvc := service.NewTokenService(tokenRepo, []byte(cfg.JWTSecret), cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
-	authSvc := service.NewAuthService(userRepo, tokenSvc, cfg.DemoEmail)
+	authSvc := service.NewAuthService(userRepo, tokenSvc, service.DemoSettings{
+		Repo:          repository.NewDemoRepository(db),
+		TemplateEmail: cfg.DemoEmail,
+		TTL:           cfg.DemoTTL,
+		MaxActive:     cfg.DemoMaxActive,
+	})
 
 	// URL ids: UUID or short ID
 	refSvc := service.NewRefService(repository.NewRefRepository(db))
@@ -52,8 +59,9 @@ func New(cfg *config.Config, db *gorm.DB) *App {
 	snapshotRepo := repository.NewSnapshotRepository(db)
 	methodologyRepo := repository.NewMethodologyRepository(db)
 	snapshotSvc := service.NewSnapshotService(snapshotRepo, methodologyRepo, repository.Limits{
-		PerDay:    cfg.SnapshotsPerDay,
-		MaxAreaHa: cfg.MaxSnapshotAreaHa,
+		PerDay:     cfg.SnapshotsPerDay,
+		DemoPerDay: cfg.DemoSnapshots,
+		MaxAreaHa:  cfg.MaxSnapshotAreaHa,
 	})
 
 	activitySvc := service.NewActivityService(repository.NewActivityRepository(db))
@@ -69,6 +77,7 @@ func New(cfg *config.Config, db *gorm.DB) *App {
 			LoginIP:    ratelimit.New(10, time.Minute),
 			LoginEmail: ratelimit.New(5, 3*time.Minute),
 			Register:   ratelimit.New(3, 20*time.Minute),
+			Demo:       ratelimit.New(3, 20*time.Minute),
 		},
 	}
 }
