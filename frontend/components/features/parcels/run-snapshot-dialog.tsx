@@ -1,6 +1,6 @@
 'use client';
 
-import { CirclePlay, Lightbulb, Lock, PlusCircle, Satellite, SlidersHorizontal } from 'lucide-react';
+import { CalendarOff, CirclePlay, Lightbulb, Lock, PlusCircle, Satellite, SlidersHorizontal } from 'lucide-react';
 import { useActionState, useState } from 'react';
 
 import { runSnapshotAction, type SnapshotFormState } from '@/app/(app)/parcels/[slug]/actions';
@@ -278,21 +278,31 @@ const RunSnapshotDialog = ({
     .at(0);
   const latest = lagging?.data_end?.slice(0, 10);
 
+  // Soil and terrain describe the land, not a period: no dates, and never part of a series or
+  // combined run, so choosing one replaces the rest.
+  const windowless = selected.length === 1 && selected[0].windowless;
+  const offered = mode === 'series' ? methodologies.filter((m) => !m.windowless) : methodologies;
+
   // A series takes one methodology, so there choosing one replaces the other.
   const toggle = (m: Methodology) => {
     const key = keyOf(m);
     setValues((prev) => (prev[key] ? prev : { ...prev, [key]: defaultsFor(m) }));
-    setSelectedKeys((prev) =>
-      mode === 'series' ? [key] : prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-    );
+    setSelectedKeys((prev) => {
+      if (mode === 'series' || m.windowless) return [key];
+      if (prev.includes(key)) return prev.filter((k) => k !== key);
+      return [...prev.filter((k) => !methodologies.find((o) => keyOf(o) === k)?.windowless), key];
+    });
   };
   const chooseMode = (next: 'single' | 'series') => {
     setMode(next);
-    if (next === 'series') setSelectedKeys((prev) => prev.slice(0, 1));
+    if (next === 'series') {
+      const windowed = selected.find((m) => !m.windowless) ?? methodologies.find((m) => !m.windowless);
+      setSelectedKeys(windowed ? [keyOf(windowed)] : []);
+    }
   };
   const today = isoDay(new Date());
   const lastEnd = latest && latest < today ? latest : today;
-  const pastData = !!latest && dateEnd > latest;
+  const pastData = !windowless && !!latest && dateEnd > latest;
   const windows = mode === 'series' ? seriesWindows(dateStart, dateEnd, windowMonths, intervalMonths) : [];
   const tooMany = windows.length > MAX_WINDOWS;
 
@@ -362,55 +372,67 @@ const RunSnapshotDialog = ({
               </div>
             )}
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 flex w-full justify-between text-label font-semibold">
-                <span className="flex items-center gap-1.5">
-                  {mode === 'series' ? 'Series range' : 'Observation window'}
-                  <InfoTip label={mode === 'series' ? 'the series range' : 'the observation window'}>
-                    {mode === 'series'
-                      ? HELP.series
-                      : ((!combined && methodologyView(selected[0]?.slug)?.windowHelp) || HELP.window)}
-                  </InfoTip>
-                </span>
-                <span className="font-mono text-micro font-normal text-muted-foreground">
-                  {mode === 'series' ? 'UTC · up to 24 windows' : 'UTC · max one year'}
-                </span>
-              </legend>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="date_start" className={labelClass}>
-                    Acquisition start
-                  </label>
-                  <DatePicker
-                    id="date_start"
-                    name="date_start"
-                    value={dateStart}
-                    onChange={setDateStart}
-                    min={earliest}
-                    max={dateEnd}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="date_end" className={labelClass}>
-                    Acquisition end
-                  </label>
-                  <DatePicker
-                    id="date_end"
-                    name="date_end"
-                    value={dateEnd}
-                    onChange={setDateEnd}
-                    min={dateStart}
-                    max={lastEnd}
-                  />
-                </div>
-              </div>
-              {pastData && lagging && (
-                <p role="alert" className="text-caption text-danger">
-                  {lagging.name} has data up to {latest} so far; it is published a few weeks after each month ends.
-                  Choose an end on or before {latest}.
+            {windowless ? (
+              <div className="flex gap-2 rounded-sm bg-surface-container px-3 py-2 text-caption text-muted-foreground">
+                <CalendarOff className="size-4 shrink-0" />
+                <p>
+                  {selected[0].name} describes the land, not a season, so it takes no dates. The snapshot is recorded
+                  as read today, {today}, with the version of each dataset it read.
                 </p>
-              )}
-            </fieldset>
+                <input type="hidden" name="date_start" value={today} />
+                <input type="hidden" name="date_end" value={today} />
+              </div>
+            ) : (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 flex w-full justify-between text-label font-semibold">
+                  <span className="flex items-center gap-1.5">
+                    {mode === 'series' ? 'Series range' : 'Observation window'}
+                    <InfoTip label={mode === 'series' ? 'the series range' : 'the observation window'}>
+                      {mode === 'series'
+                        ? HELP.series
+                        : ((!combined && methodologyView(selected[0]?.slug)?.windowHelp) || HELP.window)}
+                    </InfoTip>
+                  </span>
+                  <span className="font-mono text-micro font-normal text-muted-foreground">
+                    {mode === 'series' ? 'UTC · up to 24 windows' : 'UTC · max one year'}
+                  </span>
+                </legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="date_start" className={labelClass}>
+                      Acquisition start
+                    </label>
+                    <DatePicker
+                      id="date_start"
+                      name="date_start"
+                      value={dateStart}
+                      onChange={setDateStart}
+                      min={earliest}
+                      max={dateEnd}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="date_end" className={labelClass}>
+                      Acquisition end
+                    </label>
+                    <DatePicker
+                      id="date_end"
+                      name="date_end"
+                      value={dateEnd}
+                      onChange={setDateEnd}
+                      min={dateStart}
+                      max={lastEnd}
+                    />
+                  </div>
+                </div>
+                {pastData && lagging && (
+                  <p role="alert" className="text-caption text-danger">
+                    {lagging.name} has data up to {latest} so far; it is published a few weeks after each month ends.
+                    Choose an end on or before {latest}.
+                  </p>
+                )}
+              </fieldset>
+            )}
 
             {mode === 'series' && (
               <div className="flex flex-col gap-3 rounded-md border border-border p-4">
@@ -465,7 +487,7 @@ const RunSnapshotDialog = ({
                   {mode === 'series' ? 'one per series' : 'choose one or more'}
                 </span>
               </legend>
-              {methodologies.map((m) => {
+              {offered.map((m) => {
                 const checked = selectedKeys.includes(keyOf(m));
                 return (
                   <label
@@ -487,8 +509,10 @@ const RunSnapshotDialog = ({
                         {m.name} <span className="font-mono text-micro text-muted-foreground">v{m.version}</span>
                       </span>
                       <span className="block text-caption text-muted-foreground">
-                        {m.description} Data from {m.data_start.slice(0, 10)}
-                        {m.data_end ? ` to ${m.data_end.slice(0, 10)}` : ''}.
+                        {m.description}
+                        {m.windowless
+                          ? ' No dates: describes the land as it is.'
+                          : ` Data from ${m.data_start.slice(0, 10)}${m.data_end ? ` to ${m.data_end.slice(0, 10)}` : ''}.`}
                       </span>
                     </span>
                   </label>

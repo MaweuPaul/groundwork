@@ -1,4 +1,4 @@
-import { CalendarDays, CloudRain, History, type LucideIcon, Satellite, Sprout, Trees } from 'lucide-react';
+import { CalendarDays, CloudRain, Database, History, type LucideIcon, Mountain, Satellite, Sprout, Trees } from 'lucide-react';
 
 // How each methodology's results are shown. Names, units and descriptions of measurements come
 // from the API; this only adds what the database doesn't say: which result headlines a row,
@@ -9,6 +9,9 @@ type MethodologyView = {
   scale: string;
   // Help for the date range in the snapshot dialog.
   windowHelp: string;
+  // Takes no dates: the snapshot's date is the day it was read. Mirrors the methodology's
+  // windowless flag, which snapshot responses don't carry.
+  windowless?: boolean;
   // Measurement order on the snapshot page; ones not listed follow.
   order: string[];
   summary: (m: Record<string, number>) => string | undefined;
@@ -108,6 +111,41 @@ const views: Record<string, MethodologyView> = {
       note: 'Copernicus Sentinel-2 Level-2A surface reflectance via Google Earth Engine, for the window and each baseline year. Clouds were masked per pixel with Cloud Score+.',
     },
   },
+  'land-profile': {
+    title: 'Soil and terrain',
+    icon: Mountain,
+    scale: '30 m pixels · averaged over the parcel',
+    windowHelp: 'Soil and terrain describe the land, not a season, so there are no dates to choose.',
+    windowless: true,
+    order: [
+      'soil_ph',
+      'soil_organic_carbon',
+      'soil_nitrogen',
+      'soil_clay_pct',
+      'bedrock_depth_cm',
+      'elevation_m',
+      'slope_mean_deg',
+      'slope_steep_pct',
+    ],
+    summary: (m) =>
+      m.soil_ph === undefined
+        ? undefined
+        : `pH ${m.soil_ph.toFixed(1)}` +
+          (m.slope_steep_pct === undefined ? '' : ` · ${m.slope_steep_pct.toFixed(0)}% steep`),
+    inputs: [
+      ['Soil', 'iSDAsoil v1, 30 m predictions for Africa, topsoil 0–20 cm'],
+      ['Terrain', 'Copernicus DEM GLO-30'],
+      ['Resolution', '30 m'],
+    ],
+    formula: 'each value = mean over the parcel’s pixels; steep ground = share of pixels above the steep slope setting',
+    sources: {
+      title: 'Datasets read',
+      icon: Database,
+      count: (n) => `${n} ${n === 1 ? 'dataset' : 'datasets and tiles'}`,
+      daily: false,
+      note: 'iSDAsoil predictions are made from field samples taken 2001–2017, so they describe the area’s soil, not a test of this field. Each dataset is listed with the version Earth Engine reported when it was read.',
+    },
+  },
   'landcover-dynamic-world': {
     title: 'Land cover',
     icon: Trees,
@@ -138,6 +176,10 @@ const views: Record<string, MethodologyView> = {
 };
 
 export const methodologyView = (slug: string | undefined) => (slug ? views[slug] : undefined);
+
+// A snapshot's dates: its window, or for soil and terrain the day it was read.
+export const windowLabel = (slug: string | undefined, start: string, end: string) =>
+  methodologyView(slug)?.windowless ? `Read ${end}` : `${start} → ${end}`;
 
 const genericSources: SourcesView = {
   title: 'Sources',
@@ -186,6 +228,7 @@ const parameterText: Record<string, (v: number) => string> = {
   cloud_score_threshold: (v) => `clear ≥${v.toFixed(2)}`,
   min_clear_pct: (v) => `coverage ≥${v}%`,
   rainy_day_mm: (v) => `rainy day ≥${v} mm`,
+  steep_slope_deg: (v) => `steep >${v}°`,
   min_valid_pct: (v) => `classified ≥${v}%`,
 };
 

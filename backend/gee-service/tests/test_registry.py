@@ -20,6 +20,10 @@ def test_ndvi_anomaly_is_registered():
     assert plugin_for("ndvi-anomaly-s2").compute is not None
 
 
+def test_land_profile_is_registered():
+    assert plugin_for("land-profile").compute is not None
+
+
 def test_unknown_methodology_fails_permanently():
     with pytest.raises(JobError) as err:
         plugin_for("water-history")

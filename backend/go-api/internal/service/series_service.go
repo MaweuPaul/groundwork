@@ -57,7 +57,11 @@ func (s *snapshotService) CreateSeries(in CreateSeriesInput) (repository.SeriesR
 		}
 	}
 
-	m, params, err := s.methodologyFor(slug, version, start, end, in.Parameters)
+	m, err := s.windowedMethodology(slug, version, "time series")
+	if err != nil {
+		return repository.SeriesRef{}, err
+	}
+	params, err := s.checkMethodology(m, start, end, in.Parameters)
 	if err != nil {
 		return repository.SeriesRef{}, err
 	}

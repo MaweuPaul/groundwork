@@ -24,8 +24,11 @@ type Methodology struct {
 	DataStart time.Time `gorm:"type:date;not null" json:"data_start"`
 	// Latest day the source has data for, as last checked by the worker; nil when unknown.
 	// Snapshots can't end later. Filled by the repository.
-	DataEnd   *time.Time `gorm:"-" json:"data_end"`
-	CreatedAt time.Time  `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
+	DataEnd *time.Time `gorm:"-" json:"data_end"`
+	// Describes the land rather than a period (soil, terrain): it takes no date range, and a
+	// snapshot is recorded as read on the day it was requested.
+	Windowless bool      `gorm:"not null" json:"windowless"`
+	CreatedAt  time.Time `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
 	// The rest are filled by the repository's List.
 	Parameters   []MethodologyParameter   `gorm:"-" json:"parameters"`
 	Measurements []MethodologyMeasurement `gorm:"-" json:"measurements"`

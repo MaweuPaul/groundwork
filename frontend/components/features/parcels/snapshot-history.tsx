@@ -9,7 +9,7 @@ import CopyButton from '@/components/shared/copy-button';
 import FlagBadge from '@/components/shared/flag-badge';
 import LocalTime from '@/components/shared/local-time';
 import StatusBadge from '@/components/shared/status-badge';
-import { resultSummary, settingsSummary } from '@/lib/methodologies';
+import { resultSummary, settingsSummary, windowLabel } from '@/lib/methodologies';
 import { snapshotPath } from '@/lib/paths';
 import type { Methodology, SnapshotSummary } from '@/lib/types';
 
@@ -78,7 +78,7 @@ const SnapshotHistory = ({
               {snapshots.map((s) => (
                 <ClickableRow key={s.id} href={snapshotPath(s)} className="transition-colors hover:bg-surface-low">
                   <td className="px-5 py-4 font-mono text-caption whitespace-nowrap">
-                    {s.date_start} → {s.date_end}
+                    {windowLabel(s.methodology, s.date_start, s.date_end)}
                   </td>
                   <td className="px-5 py-4">
                     <span className="rounded-sm bg-surface-container px-2 py-1 font-mono text-micro whitespace-nowrap">

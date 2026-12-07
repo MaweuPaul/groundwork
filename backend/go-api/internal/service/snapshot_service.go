@@ -94,12 +94,20 @@ func (s *snapshotService) CreateSnapshot(in CreateSnapshotInput) (uuid.UUID, err
 		return uuid.Nil, &ValidationError{"methodology and methodology_version are required"}
 	}
 
-	start, end, err := s.parseDates(in.DateStart, in.DateEnd, true)
+	m, err := s.loadMethodology(slug, version)
 	if err != nil {
 		return uuid.Nil, err
 	}
 
-	m, params, err := s.methodologyFor(slug, version, start, end, in.Parameters)
+	var start, end time.Time
+	if m.Windowless {
+		// Any dates in the request are ignored: the snapshot records the day it was read.
+		start, end = s.today(), s.today()
+	} else if start, end, err = s.parseDates(in.DateStart, in.DateEnd, true); err != nil {
+		return uuid.Nil, err
+	}
+
+	params, err := s.checkMethodology(m, start, end, in.Parameters)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -116,31 +124,49 @@ func (s *snapshotService) CreateSnapshot(in CreateSnapshotInput) (uuid.UUID, err
 	})
 }
 
-// methodologyFor loads the methodology and checks the request against it: its data must
-// cover the whole window, and the parameters are resolved with their defaults.
-func (s *snapshotService) methodologyFor(slug, version string, start, end time.Time, given map[string]float64) (*models.Methodology, repository.Parameters, error) {
+func (s *snapshotService) loadMethodology(slug, version string) (*models.Methodology, error) {
 	m, err := s.methodologies.GetBySlugVersion(slug, version)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if m == nil {
-		return nil, nil, ErrUnknownMethodology
+		return nil, ErrUnknownMethodology
 	}
+	return m, nil
+}
+
+// windowedMethodology loads a methodology for a series or combined run, which are built on
+// date windows, so a windowless one is refused.
+func (s *snapshotService) windowedMethodology(slug, version, use string) (*models.Methodology, error) {
+	m, err := s.loadMethodology(slug, version)
+	if err != nil {
+		return nil, err
+	}
+	if m.Windowless {
+		return nil, &ValidationError{fmt.Sprintf("%s takes no date range, so it can't be part of a %s", m.Name, use)}
+	}
+	return m, nil
+}
+
+// checkMethodology checks the request against the methodology: its data must cover the whole
+// window, and the parameters are resolved with their defaults.
+func (s *snapshotService) checkMethodology(m *models.Methodology, start, end time.Time, given map[string]float64) (repository.Parameters, error) {
 	if start.Before(m.DataStart) {
-		return nil, nil, &ValidationError{
+		return nil, &ValidationError{
 			fmt.Sprintf("date_start cannot be before %s, the first day of data for %s", m.DataStart.Format(time.DateOnly), m.Name),
 		}
 	}
 	if m.DataEnd != nil && end.After(*m.DataEnd) {
-		return nil, nil, &ValidationError{
+		return nil, &ValidationError{
 			fmt.Sprintf("date_end cannot be after %s, the latest day %s has data for so far", m.DataEnd.Format(time.DateOnly), m.Name),
 		}
 	}
-	params, err := s.resolveParameters(m.ID, given)
-	if err != nil {
-		return nil, nil, err
-	}
-	return m, params, nil
+	return s.resolveParameters(m.ID, given)
+}
+
+func (s *snapshotService) today() time.Time {
+	now := s.now().UTC()
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 // resolveParameters checks the request's parameters against the methodology's and fills in
@@ -191,8 +217,7 @@ func (s *snapshotService) parseDates(rawStart, rawEnd string, limitRange bool) (
 		return time.Time{}, time.Time{}, &ValidationError{"date_end must be a date in YYYY-MM-DD format"}
 	}
 
-	now := s.now().UTC()
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	today := s.today()
 
 	switch {
 	case end.Before(start):

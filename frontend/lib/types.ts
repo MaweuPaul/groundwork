@@ -265,6 +265,7 @@ export type Methodology = {
   date_lookback_days: number;
   data_start: string; // first day the methodology's data covers
   data_end: string | null; // latest day it has data for so far; null when it keeps up with today
+  windowless: boolean; // describes the land, not a period: no dates; snapshots are recorded as read that day
   created_at: string;
   parameters: MethodologyParameter[];
   measurements: MethodologyMeasurement[];
