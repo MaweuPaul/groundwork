@@ -31,6 +31,10 @@ const minPasswordLength = 10
 // bcrypt only reads the first 72 bytes, and refuses longer input.
 const maxPasswordBytes = 72
 
+// decoyHash is the hash of a discarded random password. Login checks against it when the email
+// is unknown, so both cases cost one bcrypt comparison. Its cost must match hashPassword's.
+const decoyHash = "$2a$10$q/vRG5aspLGbCODAFWFZIuZbBobwuwffra06GueRVzXoXXCwPzMIm"
+
 // checkPassword enforces the same rule as the register form, since the API can be called
 // without it.
 func checkPassword(password string) error {
@@ -70,11 +74,13 @@ type authService struct {
 	users  repository.UserRepository
 	tokens TokenService
 	demo   DemoSettings
+
+	comparePassword func(hash, password []byte) error
 }
 
 func NewAuthService(users repository.UserRepository, tokens TokenService, demo DemoSettings) AuthService {
 	demo.TemplateEmail = normalizeEmail(demo.TemplateEmail)
-	return &authService{users: users, tokens: tokens, demo: demo}
+	return &authService{users: users, tokens: tokens, demo: demo, comparePassword: bcrypt.CompareHashAndPassword}
 }
 
 // Register creates a new user and logs them in straight away.
@@ -93,17 +99,19 @@ func (s *authService) Register(email, password, firstName, lastName, username st
 }
 
 // Login returns ErrInvalidCredentials for both an unknown email and a wrong
-// password, so callers can't use it to find out which emails are registered.
+// password, and takes as long for either, so callers can't use it to find out which emails
+// are registered.
 func (s *authService) Login(email, password string) (*models.User, *TokenPair, error) {
 	user, err := s.users.GetByEmail(normalizeEmail(email))
 	if err != nil {
 		return nil, nil, err
 	}
-	if user == nil {
-		return nil, nil, ErrInvalidCredentials
-	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+	hash := decoyHash
+	if user != nil {
+		hash = user.Password
+	}
+	if err := s.comparePassword([]byte(hash), []byte(password)); err != nil || user == nil {
 		return nil, nil, ErrInvalidCredentials
 	}
 
