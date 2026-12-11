@@ -1,9 +1,12 @@
-import { MapPin } from 'lucide-react';
+import { FileText, MapPin } from 'lucide-react';
+import Link from 'next/link';
 
 import RunSnapshotDialog from '@/components/features/parcels/run-snapshot-dialog';
 import Border from '@/components/shared/border';
 import StatusBadge from '@/components/shared/status-badge';
+import { Button } from '@/components/ui/button';
 import { formatArea, formatCoordinates } from '@/lib/format';
+import { parcelPath } from '@/lib/paths';
 import type { Methodology, Parcel } from '@/lib/types';
 
 const chip = 'rounded-sm bg-surface-container px-2 py-1 font-mono text-caption';
@@ -30,7 +33,15 @@ const ParcelHeader = ({ parcel, methodologies }: { parcel: Parcel; methodologies
           <p className="max-w-2xl text-body text-muted-foreground">{parcel.description}</p>
         )}
       </div>
-      <RunSnapshotDialog parcelId={parcel.id} parcelName={parcel.name} methodologies={methodologies} />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="lg">
+          <Link href={`${parcelPath(parcel)}/report`}>
+            <FileText />
+            Report
+          </Link>
+        </Button>
+        <RunSnapshotDialog parcelId={parcel.id} parcelName={parcel.name} methodologies={methodologies} />
+      </div>
     </Border>
   );
 };

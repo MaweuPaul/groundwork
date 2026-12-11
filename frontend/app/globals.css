@@ -170,6 +170,19 @@
   }
 }
 
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"] {
+    display: none;
+  }
+  body {
+    print-color-adjust: exact;
+  }
+}
+
 ::selection {
   background: var(--secondary-container);
   color: var(--on-secondary-container);

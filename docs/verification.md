@@ -101,6 +101,17 @@ The script confirms that the fingerprint is still in the chain and says at which
 
 The script reports both cases when they apply.
 
+## The parcel report
+
+The **Report** button on a parcel's page opens a printable page for a lender or reviewer. Print it, or save it as a PDF from the browser.
+
+- **What it shows:** a plain sentence for each kind of analysis, the boundary, the vegetation and rainfall chart, and every sealed record with its fingerprint and the chain head.
+- **Only sealed records:** the chain is checked first. The report won't render if the check fails, or if the number of records it lists differs from the number the check covered, so a record can't be silently left out.
+- **To check a report:** ask the owner for the audit export, run the checker on it as described above, and confirm it reports the same chain head as the report. Keep that fingerprint to use with `--kept` later.
+- **What it doesn't prove:** who owns the land, that the satellite and dataset readings are right on the ground, or anything about periods the owner didn't measure.
+
+The report itself isn't sealed yet; its evidence is.
+
 ## For engineers: recomputing a record
 
 - **Record text:** `snapshot_record_text(snapshot_id, completed_at, prev_record_hash)` in [migrations/016_artifacts.sql](../backend/go-api/migrations/016_artifacts.sql) defines the text, one `key=value` per line in a fixed order. Lists are sorted bytewise and numbers are rounded to 9 decimal places. The record hash is the lowercase hex SHA-256 of that text in UTF-8.
