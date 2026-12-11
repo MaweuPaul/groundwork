@@ -355,8 +355,8 @@ type SnapshotSummary struct {
 	ChainSeq            *int64             `json:"chain_seq,omitempty"`
 	ParcelSeq           *int64             `json:"parcel_seq,omitempty"`
 	RecordHash          *string            `json:"record_hash,omitempty"`
-	Measurements        map[string]float64 `json:"measurements"`
-	NdviImage           *NdviImageInfo     `json:"ndvi_image,omitempty"`
+	Measurements        map[string]float64 `json:"measurements" gorm:"-"`
+	NdviImage           *NdviImageInfo     `json:"ndvi_image,omitempty" gorm:"-"`
 	SeriesShortID       *string            `json:"series_short_id,omitempty"`
 	GroupShortID        *string            `json:"group_short_id,omitempty"`
 }

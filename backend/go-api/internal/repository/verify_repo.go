@@ -78,7 +78,6 @@ func (r *snapshotRepository) VerifyParcelForOwner(parcelID, ownerID uuid.UUID) (
 	if err != nil {
 		return nil, err
 	}
-
 	check.Intact = len(check.Problems) == 0
 	return check, nil
 }
