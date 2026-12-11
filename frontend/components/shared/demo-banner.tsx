@@ -28,7 +28,7 @@ export default function DemoBanner({ expiresAt }: { expiresAt: string }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-warning-container px-4 py-2 text-label text-on-warning-container"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-warning-container px-4 py-2 text-label text-on-warning-container print:hidden"
     >
       <Clock className="size-4 shrink-0" aria-hidden />
       <span>

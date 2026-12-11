@@ -19,6 +19,7 @@ const labels: Record<string, string> = {
   snapshots: 'Snapshots',
   methodologies: 'Methodologies',
   new: 'Register',
+  report: 'Report',
 };
 
 // Path segments with no page of their own; shown as text, not links.

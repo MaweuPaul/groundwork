@@ -1,6 +1,6 @@
 # Groundwork
 
-Groundwork is an independent verification layer for land claims. It replaces trust in paperwork with trust in reproducible satellite data: it tracks parcel boundaries, measures vegetation (NDVI, from Sentinel-2) and seasonal rainfall (CHIRPS) through Google Earth Engine with versioned methodologies, and seals every result into a tamper-evident hash chain per parcel that can be rechecked at any time: on the server, or offline from a downloaded audit export with a standalone script.
+Groundwork is an independent verification layer for land claims. It replaces trust in paperwork with trust in reproducible satellite data: it tracks parcel boundaries, measures vegetation (NDVI, from Sentinel-2) and seasonal rainfall (CHIRPS) through Google Earth Engine with versioned methodologies, and seals every result into a tamper-evident hash chain per parcel that can be rechecked at any time: on the server, or offline from a downloaded audit export with a standalone script. Each parcel has a printable report for a lender: plain-language findings from its sealed records, with every fingerprint and the steps to check them.
 
 ## How it fits together
 
