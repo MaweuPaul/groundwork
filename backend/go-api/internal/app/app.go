@@ -21,6 +21,7 @@ type App struct {
 	Parcels   *handler.ParcelHandler
 	Snapshots *handler.SnapshotHandler
 	Activity  *handler.ActivityHandler
+	Shares    *handler.ShareHandler
 	Limits    *AuthLimits
 }
 
@@ -33,6 +34,8 @@ type AuthLimits struct {
 	Register   *ratelimit.Limiter
 	// Each demo creates a sandbox that can spend Earth Engine quota, so it's limited like sign-ups.
 	Demo *ratelimit.Limiter
+	// Shared reports are public; this keeps share tokens from being guessed at speed.
+	PublicReport *ratelimit.Limiter
 }
 
 // New wires repositories into services, and services into handlers.
@@ -72,12 +75,14 @@ func New(cfg *config.Config, db *gorm.DB) *App {
 		Parcels:   handler.NewParcelHandler(parcelSvc, refSvc),
 		Snapshots: handler.NewSnapshotHandler(snapshotSvc, refSvc),
 		Activity:  handler.NewActivityHandler(activitySvc),
+		Shares:    handler.NewShareHandler(service.NewShareService(repository.NewShareRepository(db)), refSvc),
 		Limits: &AuthLimits{
-			ClientIP:   middleware.ClientIP(cfg.ProxySecret, cfg.BehindProxy),
-			LoginIP:    ratelimit.New(10, time.Minute),
-			LoginEmail: ratelimit.New(5, 3*time.Minute),
-			Register:   ratelimit.New(3, 20*time.Minute),
-			Demo:       ratelimit.New(3, 20*time.Minute),
+			ClientIP:     middleware.ClientIP(cfg.ProxySecret, cfg.BehindProxy),
+			LoginIP:      ratelimit.New(10, time.Minute),
+			LoginEmail:   ratelimit.New(5, 3*time.Minute),
+			Register:     ratelimit.New(3, 20*time.Minute),
+			Demo:         ratelimit.New(3, 20*time.Minute),
+			PublicReport: ratelimit.New(60, time.Minute),
 		},
 	}
 }

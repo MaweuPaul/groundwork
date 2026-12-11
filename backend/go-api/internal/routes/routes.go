@@ -15,9 +15,11 @@ func New(a *app.App) http.Handler {
 	registerParcels(protected, a)
 	registerSnapshots(protected, a)
 	registerActivity(protected, a)
+	registerShares(protected, a)
 
 	root := http.NewServeMux()
 	registerAuth(root, a)
+	registerPublicReports(root, a)
 	// For the host's health check; it doesn't touch the database.
 	root.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok"))

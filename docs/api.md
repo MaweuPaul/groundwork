@@ -1,6 +1,6 @@
 # API
 
-The Go API's endpoints. Every route outside `/auth/*` needs `Authorization: Bearer <access token>`.
+The Go API's endpoints. Every route outside `/auth/*` and `/public/*` needs `Authorization: Bearer <access token>`.
 
 ## Authentication
 
@@ -16,7 +16,7 @@ Access tokens are short-lived HS256 JWTs (default 15 minutes). Refresh tokens ar
 
 The frontend calls these endpoints from Next.js server actions and keeps both tokens in `httpOnly` cookies, so browser JavaScript never sees them.
 
-Every route outside `/auth/*` requires `Authorization: Bearer <access token>` (401 otherwise). Role checks return 403. Resources owned by someone else return 404, so their existence is not revealed.
+Every route outside `/auth/*` and `/public/*` requires `Authorization: Bearer <access token>` (401 otherwise). Role checks return 403. Resources owned by someone else return 404, so their existence is not revealed.
 
 ## Parcels
 
@@ -43,6 +43,10 @@ Geometry is always returned as a GeoJSON `MultiPolygon`.
 - `GET /parcels/{id}/groups`: the parcel's combined runs, each with its members (status, measurements, `record_hash`) and, once every member has finished, the group's `record_hash` and `sealed_at`.
 - `GET /parcels/{id}/verify`: rechecks the parcel's sealed records from what is stored now. Every completed record's hash is recomputed and its link to the one before is checked, the chain head must match the last record, and every sealed group's hash is recomputed. It all runs in one read-only snapshot of the database, so a record sealed during the check can't show up as a problem. Returns `intact`, `records` (completed records checked), `groups` (sealed groups checked), `head_seq` and `head_hash` (the chain's latest position and hash, `null` before the first record), `checked_at`, and `problems`, empty when intact. Each problem has a `problem` message and names what failed: a record by `seq`, `snapshot_id` and `short_id`; a group by `group_short_id`; or neither when the chain head itself doesn't match. 404 if the parcel doesn't exist or isn't yours.
 - `GET /parcels/{id}/export`: the parcel's audit export, a JSON download (`Content-Disposition: attachment; filename="groundwork-<short_id>-audit.json"`, `Cache-Control: no-store`) for rechecking the chain offline with [tools/verify_export.py](../tools/verify_export.py). Contains `format` (`groundwork-audit-export-v1`), `exported_at`, the `parcel` (id, short id, name, GeoJSON boundary), `chain_head` (`seq` and `hash`, `null` before the first record), `manifests` (each used methodology's manifest text, by methodology id) and `records` in chain order. Each record has its `short_id`, `parcel_seq`, `chain_seq`, `record_format`, `methodology_id`, `record_hash`, `prev_record_hash`, the sealed boundary as `geometry_ewkb_hex`, and `record_text`, the exact text its hash is taken over. Read in one read-only snapshot of the database. 404 if the parcel doesn't exist or isn't yours.
+- `POST /parcels/{id}/shares` (`asset_holder` only): makes a public link to the parcel's report, pinned to the current chain head. Checks the chain first in the same transaction. Returns 201 with `id`, `token` (24 random URL-safe characters, the only thing guarding the link), `head_seq`, `head_hash`, `records` and `created_at`. 409 when nothing is sealed yet or the chain check fails; 404 if the parcel isn't yours.
+- `GET /parcels/{id}/shares`: the parcel's links, newest first, with `revoked_at` on ones turned off.
+- `DELETE /parcels/{id}/shares/{share}` (`asset_holder` only): turns a link off; 204, also when it was already off. A share is otherwise fixed: the database refuses any other change, and a revoked share can't be turned back on.
+- `GET /public/reports/{token}`: no token needed. The shared report: `parcel` (name, description, `area_ha`, GeoJSON boundary, centroid, `region`; no owner or IDs), `shared_at`, the pinned `head_seq` and `head_hash`, `records` (snapshot summaries up to the pinned head, in chain order), and `check`, recomputed on every request: `intact` (the whole chain verifies), `unchanged` (the pinned hash is still at its place and every record up to it is present), `newer_records` (sealed after the link was made, not included) and `checked_at`. All read in one read-only snapshot. 404 for an unknown token, 410 once revoked, `Cache-Control: no-store`. Rate-limited to 60 a minute per visitor.
 - `GET /snapshots/{id}/artifacts/{key}`: a file the methodology produced with the result, with its media type and an `X-Content-SHA256` header. `artifacts` on `GET /snapshots/{id}` lists them with their hashes and whether the record seals them (from record format v5). 404 if there is none or it isn't yours.
 - `GET /snapshots/{id}/ndvi.png`: the NDVI map image, the `ndvi_map` artifact. `ndvi_image` on snapshot responses gives its bounds and colour scale.
 - `GET /methodologies`: the methodologies a snapshot can be requested with, oldest first. Each has its `parameters` (name, label, type, min, max, default); its `measurements` in display order (slug, name, unit, description); `data_start`; `data_end`, the latest day its source has data for so far, or `null` when it keeps up with today (the worker refreshes it every 6 hours); `windowless`, true when it takes no date range; `manifest_text`, the published specification, and `manifest_sha256`, its SHA-256, which every record made with it seals; and `records`, how many completed snapshots you have made with it.

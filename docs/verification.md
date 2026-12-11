@@ -110,7 +110,13 @@ The **Report** button on a parcel's page opens a printable page for a lender or 
 - **To check a report:** ask the owner for the audit export, run the checker on it as described above, and confirm it reports the same chain head as the report. Keep that fingerprint to use with `--kept` later.
 - **What it doesn't prove:** who owns the land, that the satellite and dataset readings are right on the ground, or anything about periods the owner didn't measure.
 
-The report itself isn't sealed yet; its evidence is.
+**Sharing it.** Under **Share with a lender** on the report page, **Create link** makes a public address (`/r/<token>`) that anyone can open without signing in. The link is pinned to the chain head at that moment:
+- it shows only the records up to that head, so records sealed later don't change what the lender was shown;
+- every time it opens, it rechecks the parcel's whole chain and confirms the pinned head is still in place, and says so at the top: **Verified: unchanged since it was shared**, or a warning;
+- the printed page carries a QR code back to the link, so a paper copy can be rechecked in seconds;
+- the owner can turn the link off; it then says so instead of showing the report.
+
+The link's token is 24 random characters and is the only thing guarding it, so share it like a password-protected document. Shared pages ask search engines not to index them.
 
 ## For engineers: recomputing a record
 

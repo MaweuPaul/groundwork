@@ -10,7 +10,7 @@
 | **3. Frontend** | ✅ Overview, parcels, register parcel, parcel detail, snapshot audit view, NDVI map, time series, methodologies |
 | **4. Analysis plugins** | ✅ Plugin folders, manifests, generic parameters, record formats v4 (manifest hash, worker code version) and v5 (sealed artifacts), a second plugin (CHIRPS rainfall), combined runs |
 | **5. Change analysis** | Per-pixel difference maps, area-based measurements, same-season comparisons |
-| **6. Independent verification** | In progress: ✅ chain check (`GET /parcels/{id}/verify` and the "Recheck chain" button), ✅ audit export with a standalone script that rechecks every hash without the Groundwork server (`GET /parcels/{id}/export`, `tools/verify_export.py`), ✅ a printable parcel report for lenders built only from sealed records (`/parcels/<parcel>/report`). Next: a GeoJSON boundary export, read-only sharing with an auditor, then claims and verdicts |
+| **6. Independent verification** | In progress: ✅ chain check (`GET /parcels/{id}/verify` and the "Recheck chain" button), ✅ audit export with a standalone script that rechecks every hash without the Groundwork server (`GET /parcels/{id}/export`, `tools/verify_export.py`), ✅ a printable parcel report for lenders built only from sealed records (`/parcels/<parcel>/report`), ✅ public report links pinned to the chain head that recheck the chain on every view (`/r/<token>`). Next: a GeoJSON boundary export, read-only sharing with an auditor, then claims and verdicts |
 | **7. Breadth** | Scheduled monitoring, PDF audit export, passkeys/SSO |
 
 ## Open decisions
@@ -25,7 +25,7 @@ The schema as built is in [backend/go-api/migrations](../backend/go-api/migratio
 
 | Change | Purpose |
 |---|---|
-| `parcel_access` | Sharing parcels with auditors |
+| `parcel_access` | Sharing parcels with auditors (`report_shares` already gives read-only public links to one report) |
 | `snapshots.requested_by` | Who ran each snapshot |
 | `audit_events` | Append-only log of who did what and when |
 | Chain checkpoints | A periodic hash over every parcel's chain head, published outside the database |
@@ -48,4 +48,4 @@ Built so far: plugin folders with auto-discovery, manifests checked against the 
    - ✅ `water-history-jrc`, windowless: the share of the parcel ever under water, often under water, and under water for part or all of 2021, from JRC Global Surface Water (every Landsat view, 1984–2021).
    - ✅ `flood-s1`: flooding in a window from Sentinel-1 radar, which sees through cloud. Each pass's flooded share of the parcel, leaving out permanent water and slopes over 5°; the window's peak against the same window in up to five earlier years from 2017. Checked on the 2022 Sindh floods (28% peak against a 1.3% usual peak).
 6. Prototype water history and rainfall-adjusted residuals on parcels with known ground truth. Built so far: combined runs (NDVI and rainfall for the same window, sealed as a group) and both on one parcel chart.
-7. Analyses and batch exports, then reports. ✅ Parcel report v1: findings in plain sentences, boundary, charts, every sealed record with its fingerprint, and how to check it. Next: sealing the report itself, a QR code to a public verify page.
+7. Analyses and batch exports, then reports. ✅ Parcel report v1: findings in plain sentences, boundary, charts, every sealed record with its fingerprint, and how to check it. ✅ Public links pinned to the chain head, rechecked on every view, with a QR code on the printed page.
