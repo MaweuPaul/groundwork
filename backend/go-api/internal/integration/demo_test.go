@@ -159,6 +159,9 @@ func TestPurgeDeletesExpiredSandboxesWithSealedRecords(t *testing.T) {
 	realSnapshot, _ := runSnapshot(t, tx, realOwner, newParcel(t, tx, realOwner, "Real farm"), clearResult)
 	var sandboxParcel = newParcel(t, tx, expired.ID, "Visitor's own parcel")
 	sandboxSnapshot, _ := runSnapshot(t, tx, expired.ID, sandboxParcel, clearResult)
+	if _, err := repository.NewShareRepository(tx).CreateForOwner(sandboxParcel.ID, expired.ID, "sandbox-share-token-0000"); err != nil {
+		t.Fatal(err)
+	}
 
 	n, err := repository.NewDemoRepository(tx).PurgeExpired()
 	if err != nil {
@@ -172,7 +175,8 @@ func TestPurgeDeletesExpiredSandboxesWithSealedRecords(t *testing.T) {
 		count(t, tx, `SELECT count(*) FROM parcels WHERE owner_id = ?`, expired.ID) != 0 ||
 		count(t, tx, `SELECT count(*) FROM snapshots WHERE id = ?`, sandboxSnapshot) != 0 ||
 		count(t, tx, `SELECT count(*) FROM measurements WHERE snapshot_id = ?`, sandboxSnapshot) != 0 ||
-		count(t, tx, `SELECT count(*) FROM parcel_chain_heads WHERE parcel_id = ?`, sandboxParcel.ID) != 0 {
+		count(t, tx, `SELECT count(*) FROM parcel_chain_heads WHERE parcel_id = ?`, sandboxParcel.ID) != 0 ||
+		count(t, tx, `SELECT count(*) FROM report_shares WHERE parcel_id = ?`, sandboxParcel.ID) != 0 {
 		t.Fatal("the expired sandbox, or part of it, survived the purge")
 	}
 	if count(t, tx, `SELECT count(*) FROM users WHERE id = ?`, alive.ID) != 1 {

@@ -329,3 +329,42 @@ export type Artifact = {
   metadata: Record<string, unknown>;
   sealed: boolean;
 };
+
+// A public link to a parcel's report, pinned to the chain head when it was made.
+export type ReportShare = {
+  id: string;
+  token: string;
+  head_seq: number;
+  head_hash: string;
+  records: number;
+  created_at: string;
+  revoked_at?: string;
+};
+
+// What a shared report shows about the parcel: no owner, no IDs.
+export type PublicParcel = {
+  name: string;
+  description: string;
+  area_ha: number;
+  geometry: MultiPolygon;
+  centroid_lon: number;
+  centroid_lat: number;
+  region: string | null;
+};
+
+export type PublicReport = {
+  parcel: PublicParcel;
+  shared_at: string;
+  head_seq: number;
+  head_hash: string;
+  records: SnapshotSummary[];
+  // Rechecked each time the report is opened.
+  check: {
+    intact: boolean;
+    // The pinned head is still at its place and every record up to it is present.
+    unchanged: boolean;
+    // Sealed after the link was made; not in the report.
+    newer_records: number;
+    checked_at: string;
+  };
+};

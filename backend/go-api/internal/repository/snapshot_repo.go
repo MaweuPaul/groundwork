@@ -367,9 +367,13 @@ func (r *snapshotRepository) ListByParcelForOwner(parcelID, ownerID uuid.UUID) (
 	if err := requireOwnedParcel(r.db, parcelID, ownerID); err != nil {
 		return nil, err
 	}
+	return snapshotSummaries(r.db, parcelID)
+}
 
+// snapshotSummaries lists a parcel's snapshots, newest first, without checking who owns it.
+func snapshotSummaries(db *gorm.DB, parcelID uuid.UUID) ([]SnapshotSummary, error) {
 	snapshots := []SnapshotSummary{}
-	err := r.db.Raw(`
+	err := db.Raw(`
 		SELECT s.id, s.short_id, s.status, s.failure_message, m.slug AS methodology, s.methodology_version,
 		       to_char(s.date_start, 'YYYY-MM-DD') AS date_start,
 		       to_char(s.date_end, 'YYYY-MM-DD') AS date_end,
@@ -393,15 +397,15 @@ func (r *snapshotRepository) ListByParcelForOwner(parcelID, ownerID uuid.UUID) (
 	for i, s := range snapshots {
 		ids[i] = s.ID
 	}
-	measurements, err := measurementsBySnapshot(r.db, ids)
+	measurements, err := measurementsBySnapshot(db, ids)
 	if err != nil {
 		return nil, err
 	}
-	artifacts, err := artifactsBySnapshot(r.db, ids)
+	artifacts, err := artifactsBySnapshot(db, ids)
 	if err != nil {
 		return nil, err
 	}
-	flags, err := flagsBySnapshot(r.db, ids)
+	flags, err := flagsBySnapshot(db, ids)
 	if err != nil {
 		return nil, err
 	}

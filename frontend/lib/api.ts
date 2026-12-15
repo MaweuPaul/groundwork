@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ACCESS_COOKIE } from "@/lib/session";
+import { visitorHeaders } from "@/lib/visitor";
 import type {
   ActivityEvent,
   ChainCheck,
@@ -13,7 +14,9 @@ import type {
   NewSeries,
   NewSnapshot,
   Parcel,
+  PublicReport,
   QueuedSnapshot,
+  ReportShare,
   SeriesRef,
   SeriesSummary,
   GroupRef,
@@ -34,12 +37,13 @@ type Options = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   public?: boolean;
+  headers?: Record<string, string>;
 };
 
 export async function api<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
   const { method = "GET", body, public: isPublic = false } = options;
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { ...options.headers, Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   if (!isPublic) {
@@ -104,3 +108,15 @@ export const verifyParcel = (parcelId: string) => api<ChainCheck>(`/parcels/${id
 
 export const getParcelSnapshots = (parcelId: string) =>
   api<SnapshotSummary[]>(`/parcels/${id(parcelId)}/snapshots`);
+
+export const getParcelShares = (parcelId: string) => api<ReportShare[]>(`/parcels/${id(parcelId)}/shares`);
+
+export const createParcelShare = (parcelId: string) =>
+  api<ReportShare>(`/parcels/${id(parcelId)}/shares`, { method: "POST" });
+
+export const revokeParcelShare = (parcelId: string, shareId: string) =>
+  api<null>(`/parcels/${id(parcelId)}/shares/${id(shareId)}`, { method: "DELETE" });
+
+// Anyone with the link; limited per visitor by the API, so the visitor's address is passed on.
+export const getPublicReport = async (token: string) =>
+  api<PublicReport>(`/public/reports/${id(token)}`, { public: true, headers: await visitorHeaders() });
