@@ -33,7 +33,7 @@ const navItems: NavItem[] = [
     icon: LayoutGrid,
     roles: ['asset_holder', 'auditor'],
   },
-  { title: 'Parcels', url: '/parcels', icon: Layers, roles: ['asset_holder'] },
+  { title: 'Parcels', url: '/parcels', icon: Layers, roles: ['asset_holder', 'auditor'] },
   { title: 'Methodologies', url: '/methodologies', icon: FlaskConical, roles: ['asset_holder', 'auditor'] },
   // Hidden until their pages and backend exist:
   // { title: 'Claims Registry', url: '/claims-registry', icon: ClipboardList, roles: ['auditor'] },

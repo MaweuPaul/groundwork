@@ -1,5 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 
+import ReviewPanel, { type Reviews } from '@/components/features/parcels/reviews';
+import { saveReview } from '@/components/features/parcels/review-action';
+import { api } from '@/lib/api';
 import ChainCheck from '@/components/features/parcels/chain-check';
 import { type NdviPoint, type RainPoint } from '@/components/features/parcels/parcel-trend';
 import GroupsPanel from '@/components/features/parcels/groups-panel';
@@ -39,11 +42,24 @@ export default async function ParcelPage({ params }: { params: Promise<{ slug: s
   if (!series.ok) throw new Error(series.error);
   if (!groups.ok) throw new Error(groups.error);
 
+  const reviews = await api<Reviews>('/parcels/' + parcel.data.id + '/reviews');
+  if (!reviews.ok) throw new Error(reviews.error);
+  const readOnly = reviews.data.auditors === null;
   const inProgress = snapshots.data.some((s) => s.status === 'pending' || s.status === 'processing');
 
   // Newest first, as the API returns them.
   const ndviLayers: NdviLayer[] = snapshots.data.flatMap((s) =>
-    s.ndvi_image ? [{ shortId: s.short_id, label: `${s.date_start} → ${s.date_end}`, dateEnd: s.date_end, clearPct: s.measurements.valid_pixel_pct, image: s.ndvi_image }] : [],
+    s.ndvi_image
+      ? [
+          {
+            shortId: s.short_id,
+            label: `${s.date_start} → ${s.date_end}`,
+            dateEnd: s.date_end,
+            clearPct: s.measurements.valid_pixel_pct,
+            image: s.ndvi_image,
+          },
+        ]
+      : [],
   );
 
   const trend: NdviPoint[] = snapshots.data
@@ -73,7 +89,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ slug: s
   return (
     <main className="flex w-full flex-col gap-6 p-6">
       <LiveRefresh active={inProgress} />
-      <ParcelHeader parcel={parcel.data} methodologies={methodologies.data} />
+      <ParcelHeader readOnly={readOnly} parcel={parcel.data} methodologies={methodologies.data} />
 
       <ParcelImagery geometry={parcel.data.geometry} ndviLayers={ndviLayers} ndvi={trend} rain={rain} />
 
@@ -82,6 +98,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ slug: s
       <SeriesPanel series={series.data} />
 
       <SnapshotHistory
+        readOnly={readOnly}
         snapshots={snapshots.data}
         parcelId={parcel.data.id}
         parcelName={parcel.data.name}
@@ -89,6 +106,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ slug: s
       />
 
       <ChainCheck parcelId={parcel.data.id} />
+      <ReviewPanel reviews={reviews.data} save={saveReview.bind(null, parcel.data.id)} />
     </main>
   );
 }

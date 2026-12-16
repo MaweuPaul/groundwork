@@ -128,3 +128,18 @@ The link's token is 24 random characters and is the only thing guarding it, so s
   - `verify_snapshot_chain()` checks every parcel at once, for operators.
   - `GET /parcels/{id}/export` returns the audit export (format `groundwork-audit-export-v1`). [tools/verify_export.py](../tools/verify_export.py) repeats `verify_parcel_chain` on it, except for group seals, plus the boundary and manifest checks.
 - **Records sealed before per-parcel chains** (migration 015) were linked in one global chain across all parcels. The parcel check still recomputes their contents, but their links are checked by `verify_snapshot_chain()`.
+
+## Reviewing a claim
+
+On the parcel page, grant access by auditor username and submit a statement. Each claim records the current chain sequence and hash. An auditor should compare that hash with the corresponding record in the audit download and consider only evidence through that position. Later snapshots remain visible. Each auditor can record one final verdict with reasons. The API rechecks the chain and pinned record before accepting it. Claims and verdicts are human judgments stored separately from sealed measurements. They are outside the chain and the public report.
+
+## Keeping checkpoints outside the database
+
+From backend/go-api with DATABASE_URL set, run these commands at successive intervals, changing the filenames each time.
+
+    go run ./cmd/checkpoint -out first.json
+    go run ./cmd/checkpoint -previous first.json -out second.json
+
+Keep each file in restricted storage independent of the database. Retain the printed SHA-256 digest separately and verify the previous file against that trusted digest before using it. The manifest includes parcel UUIDs, sequence numbers and hashes. Publish only the digest if identifiers must remain private.
+
+The command rechecks permanent parcel chains in a consistent database snapshot. It detects missing parcels, shorter histories and replaced records at saved positions while accepting later additions. Empty parcels are included. Expiring demo parcels are excluded. Run it from an external scheduler and alert on nonzero exit. Scheduling, publication and independent timestamping are deployment responsibilities.

@@ -16,14 +16,14 @@ Access tokens are short-lived HS256 JWTs (default 15 minutes). Refresh tokens ar
 
 The frontend calls these endpoints from Next.js server actions and keeps both tokens in `httpOnly` cookies, so browser JavaScript never sees them.
 
-Every route outside `/auth/*` and `/public/*` requires `Authorization: Bearer <access token>` (401 otherwise). Role checks return 403. Resources owned by someone else return 404, so their existence is not revealed.
+Every route outside `/auth/*` and `/public/*` requires `Authorization: Bearer <access token>` (401 otherwise). Role checks return 403. Resources outside the caller's permissions return 404, so their existence is not revealed.
 
 ## Parcels
 
 Wherever a URL has `{id}`, it accepts the UUID or the 8-character `short_id`. Frontend URLs use the short ID: `/parcels/nyeri-block-a-k7x2p9qd`, `/snapshots/s4m8q2wz`. The name part is cosmetic; a stale name or a UUID link redirects to the current URL.
 
-- `GET /parcels`: the signed-in user's parcels, newest first. Each includes `centroid_lon`/`centroid_lat`, `latest_snapshot` (most recent, any status) and `latest_result` (the `methodology` and measurements of the most recent completed snapshot); both are `null` when there are none.
-- `GET /parcels/{id}`: one parcel. 404 if it doesn't exist or belongs to someone else.
+- `GET /parcels`: owned and shared parcels, newest first. Each includes `centroid_lon`/`centroid_lat`, `latest_snapshot` (most recent, any status) and `latest_result` (the `methodology` and measurements of the most recent completed snapshot); both are `null` when there are none.
+- `GET /parcels/{id}`: one parcel. 404 if it doesn't exist or is inaccessible.
 - `POST /parcels` (`asset_holder` only): `name`, `geometry` (GeoJSON `Polygon` or `MultiPolygon`), optional `description` and `metadata`. The owner is always the signed-in user; `id`, `owner_id`, `area_ha` and timestamps in the body are ignored. Returns 201 with the saved parcel, including the computed `area_ha`. Invalid geometry returns 400.
 
 Geometry is always returned as a GeoJSON `MultiPolygon`.
@@ -51,3 +51,15 @@ Geometry is always returned as a GeoJSON `MultiPolygon`.
 - `GET /snapshots/{id}/ndvi.png`: the NDVI map image, the `ndvi_map` artifact. `ndvi_image` on snapshot responses gives its bounds and colour scale.
 - `GET /methodologies`: the methodologies a snapshot can be requested with, oldest first. Each has its `parameters` (name, label, type, min, max, default); its `measurements` in display order (slug, name, unit, description); `data_start`; `data_end`, the latest day its source has data for so far, or `null` when it keeps up with today (the worker refreshes it every 6 hours); `windowless`, true when it takes no date range; `manifest_text`, the published specification, and `manifest_sha256`, its SHA-256, which every record made with it seals; and `records`, how many completed snapshots you have made with it.
 - `GET /snapshots/{id}`: one snapshot of your own. Poll it after creating a snapshot until `status` is `completed` or `failed`. Returns the status (and `failure_message`), inputs (methodology, dates, `parameters`, `geometry_hash`), quality `flags` (e.g. `low_coverage`, which doesn't fail the snapshot), timings, `measurements` as a `{type: value}` map with `measurement_types` giving each one's `name`, `unit` and `description`, `imagery_sources` (scene, satellite, acquisition time, cloud %), and once completed, `parcel_seq` (its position in the parcel's chain), `record_hash`, `prev_record_hash`, and from record format v4 `code_version` and `manifest_sha256`. `job` shows queue progress: attempts, `next_attempt_at` while waiting to retry, and the last error code (the worker's raw message stays internal). The frozen geometry is not included. 404 if it doesn't exist or isn't yours.
+
+## Independent review
+
+Migration 029 adds authenticated review endpoints. Parcel IDs may be UUIDs or short IDs.
+
+- GET /parcels/{id}/boundary.geojson downloads a GeoJSON Feature with the registered MultiPolygon, short ID, name and area in hectares.
+- POST /parcels/{id}/auditors grants access to an existing auditor using {"username":"sam"}. DELETE with the same body revokes it. Only the owner can manage grants.
+- GET /parcels/{id}/reviews returns claims with verdicts, plus the auditor username list for the owner (null for auditors).
+- POST /parcels/{id}/claims takes {"statement":"The parcel was vegetated in June."}. The owner needs an intact chain with a sealed head.
+- POST /parcels/{id}/claims/{claim}/verdicts takes {"decision":"inconclusive","reason":"Clouds obscured the parcel."}. A granted auditor can submit once per claim. Decisions are supported, unsupported or inconclusive. Statements and reasons accept 1 to 2000 characters after trimming. A duplicate verdict, failed chain check or missing pinned record returns 409.
+
+Shared parcels appear in GET /parcels. Access covers parcel metadata, snapshot details and artifacts, series, groups, chain verification, reports and downloads. Snapshot runs and public link management remain owner-only. Revocation keeps existing verdicts and cannot recall downloaded files.

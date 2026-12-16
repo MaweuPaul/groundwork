@@ -72,7 +72,7 @@ func New(cfg *config.Config, db *gorm.DB) *App {
 	return &App{
 		Auth:      middleware.NewAuthMiddleware(tokenSvc, userRepo),
 		Users:     handler.NewAuthHandler(authSvc),
-		Parcels:   handler.NewParcelHandler(parcelSvc, refSvc),
+		Parcels:   handler.NewParcelHandler(parcelSvc, refSvc, repository.NewReviews(db)),
 		Snapshots: handler.NewSnapshotHandler(snapshotSvc, refSvc),
 		Activity:  handler.NewActivityHandler(activitySvc),
 		Shares:    handler.NewShareHandler(service.NewShareService(repository.NewShareRepository(db)), refSvc),

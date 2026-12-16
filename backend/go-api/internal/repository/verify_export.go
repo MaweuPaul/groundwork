@@ -56,7 +56,7 @@ func (r *snapshotRepository) ExportParcelForOwner(parcelID, ownerID uuid.UUID) (
 	}
 
 	err := r.db.Transaction(func(tx *gorm.DB) error {
-		if err := requireOwnedParcel(tx, parcelID, ownerID); err != nil {
+		if err := requireReadableParcel(tx, parcelID, ownerID); err != nil {
 			return err
 		}
 

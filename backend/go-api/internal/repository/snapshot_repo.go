@@ -244,7 +244,7 @@ func (r *snapshotRepository) GetByIDForOwner(id, ownerID uuid.UUID) (*SnapshotDe
 		JOIN parcels p ON p.id = s.parcel_id
 		JOIN methodologies m ON m.id = s.methodology_id
 		LEFT JOIN snapshot_jobs j ON j.snapshot_id = s.id
-		WHERE s.id = ? AND p.owner_id = ?`,
+		WHERE s.id = ? AND can_read_parcel(p.id, ?)`,
 		id, ownerID,
 	).Scan(&row)
 	if res.Error != nil {
@@ -364,7 +364,7 @@ type SnapshotSummary struct {
 // ListByParcelForOwner returns the parcel's snapshots, newest first, or
 // ErrParcelNotFound when the parcel doesn't exist or isn't the owner's.
 func (r *snapshotRepository) ListByParcelForOwner(parcelID, ownerID uuid.UUID) ([]SnapshotSummary, error) {
-	if err := requireOwnedParcel(r.db, parcelID, ownerID); err != nil {
+	if err := requireReadableParcel(r.db, parcelID, ownerID); err != nil {
 		return nil, err
 	}
 	return snapshotSummaries(r.db, parcelID)

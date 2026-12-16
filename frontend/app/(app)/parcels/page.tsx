@@ -1,6 +1,5 @@
 import { Layers, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 
 import ParcelsTable from '@/components/features/parcels/parcels-table';
 import Border from '@/components/shared/border';
@@ -29,7 +28,7 @@ export default async function ParcelsPage({
 }) {
   const me = await getMe();
   if (!me.ok) throw new Error(me.error);
-  if (me.data.role !== 'asset_holder') redirect('/');
+  const isOwner = me.data.role === 'asset_holder';
 
   const parcels = await getParcels();
   if (!parcels.ok) throw new Error(parcels.error);
@@ -60,8 +59,8 @@ export default async function ParcelsPage({
       <PageHeader
         icon={Layers}
         title="Parcels"
-        description="Every boundary you've registered, with its latest satellite result."
-        actions={
+        description={isOwner ? "Every boundary you've registered, with its latest satellite result." : "Parcels shared with you for independent review."}
+        actions={isOwner &&
           <Button asChild size="lg">
             <Link href="/parcels/new">
               <Plus />

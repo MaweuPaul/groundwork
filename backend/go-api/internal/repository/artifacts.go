@@ -100,7 +100,7 @@ func (r *snapshotRepository) ArtifactForOwner(id, ownerID uuid.UUID, key string)
 		FROM artifacts a
 		JOIN snapshots s ON s.id = a.snapshot_id
 		JOIN parcels p ON p.id = s.parcel_id
-		WHERE a.snapshot_id = ? AND a.key = ? AND p.owner_id = ?`,
+		WHERE a.snapshot_id = ? AND a.key = ? AND can_read_parcel(p.id, ?)`,
 		id, key, ownerID,
 	).Scan(&rows).Error
 	if err != nil || len(rows) == 0 {

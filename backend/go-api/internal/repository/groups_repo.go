@@ -92,7 +92,7 @@ func (r *snapshotRepository) CreateGroupWithJobs(in NewGroup) (GroupRef, error) 
 
 // ListGroupsByParcelForOwner returns ErrParcelNotFound for someone else's parcel.
 func (r *snapshotRepository) ListGroupsByParcelForOwner(parcelID, ownerID uuid.UUID) ([]GroupSummary, error) {
-	if err := requireOwnedParcel(r.db, parcelID, ownerID); err != nil {
+	if err := requireReadableParcel(r.db, parcelID, ownerID); err != nil {
 		return nil, err
 	}
 

@@ -25,11 +25,13 @@ function FailureReason({ message }: { message: string }) {
 
 const SnapshotHistory = ({
   snapshots,
+  readOnly,
   parcelId,
   parcelName,
   methodologies,
 }: {
   snapshots: SnapshotSummary[];
+  readOnly: boolean;
   parcelId: string;
   parcelName: string;
   methodologies: Methodology[];
@@ -109,7 +111,7 @@ const SnapshotHistory = ({
                       </span>
                     ))}
                     {s.status === 'failed' && s.failure_message && <FailureReason message={s.failure_message} />}
-                    {s.status === 'failed' && (
+                    {!readOnly && s.status === 'failed' && (
                       <RunSnapshotDialog
                         parcelId={parcelId}
                         parcelName={parcelName}

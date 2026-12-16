@@ -6,16 +6,16 @@
 |---|---|
 | **0. Foundations** | ✅ Ownership, MultiPolygon parcels, GeoJSON, auth, roles, methodology seed |
 | **1. One snapshot end to end** | ✅ Queue, hash chain, worker on Earth Engine, snapshot endpoints |
-| **2. Hardening** | ✅ Retries with backoff, stuck-job recovery, integration tests and CI on PostGIS, rate-limited logins and sign-ups, per-user snapshot limits, duplicate requests answered with the queued snapshot, one hash chain per parcel. Remaining: mock Earth Engine, chain checkpoints |
+| **2. Hardening** | ✅ Retries with backoff, stuck-job recovery, integration tests and CI on PostGIS, rate-limited logins and sign-ups, per-user snapshot limits, duplicate requests answered with the queued snapshot, one hash chain per parcel. Remaining: mock Earth Engine and scheduled external publication of checkpoint digests |
 | **3. Frontend** | ✅ Overview, parcels, register parcel, parcel detail, snapshot audit view, NDVI map, time series, methodologies |
 | **4. Analysis plugins** | ✅ Plugin folders, manifests, generic parameters, record formats v4 (manifest hash, worker code version) and v5 (sealed artifacts), a second plugin (CHIRPS rainfall), combined runs |
 | **5. Change analysis** | Per-pixel difference maps, area-based measurements, same-season comparisons |
-| **6. Independent verification** | In progress: ✅ chain check (`GET /parcels/{id}/verify` and the "Recheck chain" button), ✅ audit export with a standalone script that rechecks every hash without the Groundwork server (`GET /parcels/{id}/export`, `tools/verify_export.py`), ✅ a printable parcel report for lenders built only from sealed records (`/parcels/<parcel>/report`), ✅ public report links pinned to the chain head that recheck the chain on every view (`/r/<token>`). Next: a GeoJSON boundary export, read-only sharing with an auditor, then claims and verdicts |
+| **6. Independent verification** | In progress: ✅ chain check (`GET /parcels/{id}/verify` and the "Recheck chain" button), ✅ audit export with a standalone script that rechecks every hash without the Groundwork server (`GET /parcels/{id}/export`, `tools/verify_export.py`), ✅ a printable parcel report for lenders built only from sealed records (`/parcels/<parcel>/report`), ✅ public report links pinned to the chain head that recheck the chain on every view (`/r/<token>`). Also implemented are GeoJSON downloads, read-only auditor grants and claims with reasoned verdicts |
 | **7. Breadth** | Scheduled monitoring, PDF audit export, passkeys/SSO |
 
 ## Open decisions
 
-- **Permissions**: proposed: asset holders run snapshots on their own parcels; auditors view and re-run parcels shared with them.
+- **Permissions**: Asset holders run snapshots on their own parcels. Auditors read shared parcels and record verdicts.
 - **Artifact storage** (needed from Phase 4): Google Cloud Storage or local disk in development.
 - **Earth Engine licence**: free for non-commercial use only; a commercial product needs a paid licence.
 
@@ -25,10 +25,10 @@ The schema as built is in [backend/go-api/migrations](../backend/go-api/migratio
 
 | Change | Purpose |
 |---|---|
-| `parcel_access` | Sharing parcels with auditors (`report_shares` already gives read-only public links to one report) |
+| `parcel_access` | Implemented in migration 029 for sharing parcels with auditors (`report_shares` already gives read-only public links to one report) |
 | `snapshots.requested_by` | Who ran each snapshot |
 | `audit_events` | Append-only log of who did what and when |
-| Chain checkpoints | A periodic hash over every parcel's chain head, published outside the database |
+| Chain checkpoints | The checkpoint command exports permanent parcel heads. External scheduling and publication remain open |
 
 ## Analysis plugins
 

@@ -11,7 +11,15 @@ import type { Methodology, Parcel } from '@/lib/types';
 
 const chip = 'rounded-sm bg-surface-container px-2 py-1 font-mono text-caption';
 
-const ParcelHeader = ({ parcel, methodologies }: { parcel: Parcel; methodologies: Methodology[] }) => {
+const ParcelHeader = ({
+  parcel,
+  methodologies,
+  readOnly,
+}: {
+  readOnly: boolean;
+  parcel: Parcel;
+  methodologies: Methodology[];
+}) => {
   const region = typeof parcel.metadata.region === 'string' ? parcel.metadata.region : null;
 
   return (
@@ -29,9 +37,7 @@ const ParcelHeader = ({ parcel, methodologies }: { parcel: Parcel; methodologies
             {region ? `${region} ` : ''}({formatCoordinates(parcel.centroid_lat, parcel.centroid_lon)})
           </span>
         </div>
-        {parcel.description && (
-          <p className="max-w-2xl text-body text-muted-foreground">{parcel.description}</p>
-        )}
+        {parcel.description && <p className="max-w-2xl text-body text-muted-foreground">{parcel.description}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline" size="lg">
@@ -40,7 +46,12 @@ const ParcelHeader = ({ parcel, methodologies }: { parcel: Parcel; methodologies
             Report
           </Link>
         </Button>
-        <RunSnapshotDialog parcelId={parcel.id} parcelName={parcel.name} methodologies={methodologies} />
+        <Button asChild variant="outline" size="lg">
+          <a href={'/api/parcels/' + parcel.id + '/export?boundary=1'} download>
+            Boundary GeoJSON
+          </a>
+        </Button>
+        {!readOnly && <RunSnapshotDialog parcelId={parcel.id} parcelName={parcel.name} methodologies={methodologies} />}
       </div>
     </Border>
   );

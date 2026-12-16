@@ -16,12 +16,13 @@ import (
 )
 
 type ParcelHandler struct {
+	reviews *repository.Reviews
 	service service.ParcelService
 	refs    service.RefService
 }
 
-func NewParcelHandler(service service.ParcelService, refs service.RefService) *ParcelHandler {
-	return &ParcelHandler{service: service, refs: refs}
+func NewParcelHandler(service service.ParcelService, refs service.RefService, reviews *repository.Reviews) *ParcelHandler {
+	return &ParcelHandler{service: service, refs: refs, reviews: reviews}
 }
 
 // What a client may send. ID, owner, area and timestamps are never taken from the body.

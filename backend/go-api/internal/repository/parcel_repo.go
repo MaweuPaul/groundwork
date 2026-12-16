@@ -30,7 +30,7 @@ type parcelRepository struct {
 
 func (r *parcelRepository) ListByOwner(ownerID uuid.UUID) ([]models.Parcel, error) {
 	parcels := []models.Parcel{}
-	err := r.db.Select(parcelColumns).Where("owner_id = ?", ownerID).
+	err := r.db.Select(parcelColumns).Where("can_read_parcel(id, ?)", ownerID).
 		Order("created_at DESC").
 		Find(&parcels).Error
 	if err != nil {
@@ -42,7 +42,7 @@ func (r *parcelRepository) ListByOwner(ownerID uuid.UUID) ([]models.Parcel, erro
 // GetByIDForOwner returns nil, nil when the parcel doesn't exist or isn't theirs.
 func (r *parcelRepository) GetByIDForOwner(id, ownerID uuid.UUID) (*models.Parcel, error) {
 	var parcel models.Parcel
-	err := r.db.Select(parcelColumns).Where("id = ? AND owner_id = ?", id, ownerID).First(&parcel).Error
+	err := r.db.Select(parcelColumns).Where("id = ? AND can_read_parcel(id, ?)", id, ownerID).First(&parcel).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	}

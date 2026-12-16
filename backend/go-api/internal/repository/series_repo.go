@@ -116,7 +116,7 @@ func (r *snapshotRepository) CreateSeriesWithJobs(in NewSeries) (SeriesRef, erro
 
 // ListSeriesByParcelForOwner returns ErrParcelNotFound for someone else's parcel.
 func (r *snapshotRepository) ListSeriesByParcelForOwner(parcelID, ownerID uuid.UUID) ([]SeriesSummary, error) {
-	if err := requireOwnedParcel(r.db, parcelID, ownerID); err != nil {
+	if err := requireReadableParcel(r.db, parcelID, ownerID); err != nil {
 		return nil, err
 	}
 

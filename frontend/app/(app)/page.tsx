@@ -14,6 +14,8 @@ export default async function OverviewPage() {
   if (!me.ok) throw new Error(me.error);
 
   if (me.data.role === 'auditor') {
+    const shared = await getParcels();
+    if (!shared.ok) throw new Error(shared.error);
     return (
       <main className="flex w-full flex-col gap-6 p-6">
         <PageHeader
@@ -21,7 +23,7 @@ export default async function OverviewPage() {
           title={`Welcome back, ${me.data.first_name}`}
           description="Review parcels and snapshot records that asset holders have shared with you."
         />
-        <AuditorEmpty />
+        {shared.data.length ? <RecentParcels parcels={shared.data.slice(0, RECENT_LIMIT)} total={shared.data.length} /> : <AuditorEmpty />}
       </main>
     );
   }

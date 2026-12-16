@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import PrintButton from '@/components/features/parcels/report/print-button';
 import ReportView from '@/components/features/parcels/report/report-view';
 import ShareLinks from '@/components/features/parcels/report/share-links';
-import { getParcel, getParcelShares, getParcelSnapshots, verifyParcel } from '@/lib/api';
+import { getMe, getParcel, getParcelShares, getParcelSnapshots, verifyParcel } from '@/lib/api';
 import { formatUtc } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
 import { parcelPath, refFromSegment } from '@/lib/paths';
@@ -35,9 +35,11 @@ export default async function ReportPage({ params }: Props) {
   // appearing above a head that doesn't cover it.
   const check = await verifyParcel(ref);
   if (!check.ok) throw new Error(check.error);
-  const [snapshots, shares] = await Promise.all([getParcelSnapshots(ref), getParcelShares(ref)]);
+  const me = await getMe();
+  const owner = me.ok && me.data.id === parcel.data.owner_id;
+  const [snapshots, shares] = await Promise.all([getParcelSnapshots(ref), owner ? getParcelShares(ref) : null]);
   if (!snapshots.ok) throw new Error(snapshots.error);
-  if (!shares.ok) throw new Error(shares.error);
+  if (shares && !shares.ok) throw new Error(shares.error);
 
   if (!check.data.intact) {
     return (
@@ -73,7 +75,16 @@ export default async function ReportPage({ params }: Props) {
         </p>
       }
       actions={<PrintButton />}
-      notice={<ShareLinks parcelId={parcel.data.id} reportPath={reportPath} origin={await siteOrigin()} shares={shares.data} />}
+      notice={
+        shares && (
+          <ShareLinks
+            parcelId={parcel.data.id}
+            reportPath={reportPath}
+            origin={await siteOrigin()}
+            shares={shares.data}
+          />
+        )
+      }
     />
   );
 }
